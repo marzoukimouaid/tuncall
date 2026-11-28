@@ -14,4 +14,4 @@ price:  # looked up once (D-70e); cheapest in-stock on-demand offer listed
   gpu: RTX 4070 12 GB (cloud rental; the reference laptop has the 8 GB mobile part)
   usd_per_hour: 0.14
   source: getdeploying.com/gpus/nvidia-rtx-4070 (lowest on-demand, Theta EdgeCloud)
-  date: 2026-11-28
+  date: "2026-11-28"  # quoted: YAML would read a date object
