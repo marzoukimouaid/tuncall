@@ -6,4 +6,10 @@ experiment: phase7-summary
 data:
   summaries: configs/data/summaries.yaml
 output_root: checkpoints/phase7/qwen  # the adapter goes to output_root/summary
-# Call + card is at most 859 tokens (train + validation), so the default batch 2 x 8 fits.
+eval_batch_size: 4  # 16 ran out of 8 GB generating 256-token cards (as in configs/phase6/qwen.yaml)
+task_trainer:  # batch 2 ran out of 8 GB in the loss (fp32 logits, 859-token calls), like role
+  summary:
+    per_device_train_batch_size: 1
+    gradient_accumulation_steps: 16  # still 16
+    # ~21 steps, a few minutes: no resume checkpoints (the disk is full); only final/ is saved
+    save_strategy: "no"

@@ -3,7 +3,8 @@ then validation scores with bootstrap CIs (D-70d). Rerunning resumes from the ch
 
     uv run python scripts/train_nlp.py --config configs/phase5/encoder.yaml [--model marbertv2]
     uv run python scripts/train_nlp.py --config configs/phase5/qwen.yaml [--task intent]
-    uv run python scripts/train_nlp.py --config configs/phase7/qwen-summary.yaml --task summary
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+        uv run python scripts/train_nlp.py --config configs/phase7/qwen-summary.yaml --task summary
 
 ``--limit N`` trains and scores on the first N examples of each split (pre-flight).
 The summary task (Phase 7, Qwen only) is scored here on its outcome only (D-72a).
@@ -17,9 +18,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from tuncall.config import load_config
+from tuncall.config import load_config, load_yaml
 from tuncall.data.lexicon import load_lexicon
 from tuncall.data.testsets import REPO_ROOT, sha256_file
 from tuncall.nlp.data import ROLES, call_turns
@@ -76,7 +75,7 @@ def main() -> None:
     parser.add_argument("--model", action="append", help="encoder names; default: all")
     parser.add_argument("--limit", type=int, help="first N examples per split (pre-flight)")
     args = parser.parse_args()
-    raw = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    raw = load_yaml(args.config)  # with its base: chain
     if "base_model" in raw:
         from tuncall.nlp.qwen import QwenConfig
 
