@@ -7,6 +7,7 @@ from benchmark_summary import (
     item_id,
     judgement,
     read_sheet,
+    readme_block,
     text_scores,
     write_sheet,
 )
@@ -85,3 +86,12 @@ def test_text_scores_count_a_missing_card_as_failing_both() -> None:
     assert got["faithful"]["value"] == got["covers"]["value"] == 0.5
     with pytest.raises(ValueError, match="no judgement"):
         text_scores("dev", "lora", {"call-000": CARD}, {})
+
+
+def test_readme_block_has_outcome_columns_only() -> None:
+    score = {"value": 0.8, "lo": 0.7, "hi": 0.9}
+    outcome = {"outcome": {"accuracy": score, "macro_f1": score}}
+    block = readme_block({"calls": 70, "models": {"lora": outcome, "baseline": outcome}})
+    assert "| Model | Outcome accuracy | Outcome macro-F1 |" in block
+    assert "0.800 [0.70, 0.90]" in block
+    assert "Faithful" not in block

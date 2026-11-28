@@ -1,7 +1,7 @@
 """Phase 7 summary benchmark (D-33b, D-72a, D-72b): the summary LoRA vs zero-shot Qwen3 4B.
 
     uv run python scripts/benchmark_summary.py --set dev   # validation: calibration + scores
-    uv run python scripts/benchmark_summary.py --set test  # once: writes the README phase7 block
+    uv run python scripts/benchmark_summary.py --set test  # once: outcome only, README phase7 block
 
 1. Generates one card per call on the gold transcripts, with the adapter and with it switched
    off (the baseline: same base model and prompt), into ``outputs/phase7/summary-<set>.json``.
@@ -14,6 +14,7 @@
 4. dev: writes the calibration sheet (30 calls, 15 cards from each model, shuffled) unless it
    exists. It is answered by a second, independent Claude pass that never sees the judge's
    answers (D-72d; the owner was to answer it, D-72b).
+   dev only: the test run scores the outcome alone (D-72e).
 5. With all judgements in: faithful / covers rates per model with CIs (a card that does not
    parse fails both), and on dev the judge's agreement with the calibration sheet. The judge's
    rates count only if it agrees on at least ``agreement`` of the sheet's answers per question.
@@ -203,26 +204,17 @@ def cell(score: Score) -> str:
 
 
 def readme_block(results: dict[str, Any]) -> str:
-    rows = [
-        "| Model | Outcome accuracy | Outcome macro-F1 | Faithful | Covers |",
-        "|---|---|---|---|---|",
-    ]
+    rows = ["| Model | Outcome accuracy | Outcome macro-F1 |", "|---|---|---|"]
     for m in MODELS:
-        r = results["models"][m]
-        text = r.get("text") or {}
-        rows.append(
-            f"| {NAMES[m]} | {cell(r['outcome']['accuracy'])} | {cell(r['outcome']['macro_f1'])} "
-            f"| {cell(text['faithful']) if text else 'n/a'} "
-            f"| {cell(text['covers']) if text else 'n/a'} |"
-        )
+        r = results["models"][m]["outcome"]
+        rows.append(f"| {NAMES[m]} | {cell(r['accuracy'])} | {cell(r['macro_f1'])} |")
     return "\n".join(
         [
             f"Test set: {results['calls']} synthetic calls, scored once on their gold transcripts "
             "(the test calls have no audio, so the effect of ASR errors is not measured). "
-            "Outcome is a label; faithful and covers are a Claude Sonnet judge's yes/no answers. "
-            "The judge was checked against a second, independent Claude pass (not a human) on "
-            f"30 validation cards and agreed on {results['calibration']} (faithful / covers), "
-            "so these two columns are model-rated. 95% bootstrap CIs.",
+            "The outcome (resolved / unresolved / escalated) is scored as a label against "
+            "reference cards written by Claude Sonnet and spot-checked by the owner; the "
+            "card's text is not scored. 95% bootstrap CIs.",
             "",
             *rows,
             "",
@@ -277,6 +269,15 @@ def main() -> None:
             "unparsed": sum(c is None for c in cards[m].values()),
         }
 
+    if args.set == "test":  # outcome only (D-72e): no judge
+        (OUT / "summary-test-scores.json").write_text(json.dumps(results, indent=2) + "\n")
+        print(json.dumps(results, indent=2))
+        README.write_text(
+            replace_block(README.read_text(), "phase7", readme_block(results)), encoding="utf-8"
+        )
+        print("README phase7 block updated")
+        return
+
     folder = REPO_ROOT / bench.judge_dir
     folder.mkdir(parents=True, exist_ok=True)
     todo = [
@@ -315,16 +316,6 @@ def main() -> None:
             )
     (OUT / f"summary-{args.set}-scores.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
-
-    if args.set == "test" and not missing:
-        dev = json.loads((OUT / "summary-dev-scores.json").read_text())
-        if not dev.get("judge_counts"):
-            sys.exit("the judge has not passed calibration on dev (D-72b); README not written")
-        results["calibration"] = " / ".join(f"{v:.0%}" for v in dev["agreement"].values())
-        README.write_text(
-            replace_block(README.read_text(), "phase7", readme_block(results)), encoding="utf-8"
-        )
-        print("README phase7 block updated")
 
 
 if __name__ == "__main__":
