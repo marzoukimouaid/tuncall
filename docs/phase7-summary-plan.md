@@ -96,12 +96,7 @@ the GPU end to end: the running worker image is older than the comparison code
 **Decided (D-72e):** the test run scores the outcome only; faithful / covers stay a dev-only check.
 
 **Next, in order:**
-1. **Test run, once (outcome only, D-72e).**
-   - The README `phase7` block exists.
-   - Stop the Docker worker (ask the owner first).
-   - Run `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True uv run python
-     scripts/benchmark_summary.py --set test`, with `.env` loaded. It writes the README block.
-   - Restart the worker.
+1. **Test run: done (2026-11-28, D-72e).** 70 calls, outcome accuracy / macro-F1: LoRA 0.786 / 0.666, zero-shot 0.700 / 0.275 (README `phase7` block).
 2. **Step 4, pipeline and screens.**
    - `CallRecord.summary` (`record.Summary` exists).
    - `nlp/predict.py` loads the summary adapter next to the Phase 5 ones. It lives under a
