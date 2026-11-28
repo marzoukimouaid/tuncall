@@ -14,7 +14,9 @@ RUN npm run build
 FROM python:3.12-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
 # UV_NO_CACHE: no second copy of the wheels (CUDA torch is GB) left in the layers.
+# Long timeout, few parallel downloads: slow home links time out at uv's 30 s default.
 ENV UV_NO_CACHE=1 UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never \
+    UV_HTTP_TIMEOUT=300 UV_CONCURRENT_DOWNLOADS=4 \
     PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
