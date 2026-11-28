@@ -1,0 +1,4 @@
+# Serving copy of the Phase 5 Qwen config: same model and adapters, smaller generation batch.
+# 16 ran out of memory on long dev calls next to Whisper and pyannote in 8 GB (dev run 2026-11-28).
+base: ../phase5/qwen.yaml
+eval_batch_size: 4

@@ -1,0 +1,4 @@
+# Serving pipeline: the shipped Phase 5 pipeline with the serving Qwen config.
+base: ../phase5/pipeline.yaml
+nlp:
+  qwen_config: configs/phase6/qwen.yaml

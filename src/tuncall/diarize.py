@@ -35,6 +35,8 @@ def load(revision: str, device: str = "cuda") -> Any:
     pipeline = Pipeline.from_pretrained(MODEL, revision=revision, token=os.environ.get("HF_TOKEN"))
     if pipeline is None:  # pyannote returns None instead of raising on a gated/missing model
         raise RuntimeError(f"could not load {MODEL}@{revision}: accept its terms and set HF_TOKEN")
+    # Default 32 runs out of memory next to the ASR and NLP models in 8 GB; same output.
+    pipeline.embedding_batch_size = 8
     return pipeline.to(torch.device(device))
 
 
