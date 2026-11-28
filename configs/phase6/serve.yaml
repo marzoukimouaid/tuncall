@@ -1,5 +1,5 @@
 # Phase 6 serving (D-87b). DATABASE_URL and HF_TOKEN come from the environment (.env).
-pipeline_config: configs/phase5/pipeline.yaml  # the shipped Phase 5 pipeline
+pipeline_config: configs/phase6/pipeline.yaml  # the shipped Phase 5 pipeline, serving batch sizes
 storage_dir: data/uploads  # Compose mounts the audio volume here (D-50d)
 max_upload_mb: 400
 max_duration_s: 1800  # D-50c: 30 minutes per call

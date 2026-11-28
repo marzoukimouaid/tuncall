@@ -14,7 +14,7 @@ from tuncall.config import StrictModel
 class ServeConfig(StrictModel):
     """``configs/phase6/serve.yaml`` (D-87b). Secrets and ``DATABASE_URL`` come from the env."""
 
-    pipeline_config: Path = Path("configs/phase5/pipeline.yaml")
+    pipeline_config: Path = Path("configs/phase6/pipeline.yaml")
     storage_dir: Path = Path("data/uploads")  # the audio volume (D-50d)
     max_upload_mb: int = 400  # a 30-minute 44.1 kHz stereo 16-bit WAV is ~320 MB
     max_duration_s: float = 1800  # D-50c: 30 minutes per call
