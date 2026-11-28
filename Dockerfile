@@ -19,11 +19,14 @@ ENV UV_NO_CACHE=1 UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never \
     UV_HTTP_TIMEOUT=300 UV_CONCURRENT_DOWNLOADS=4 \
     PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md LICENSE ./
+# README and LICENSE come after the dependency layer (D-82b): the project build needs them,
+# the dependency install doesn't, so a docs change no longer re-downloads CUDA torch.
+COPY pyproject.toml uv.lock ./
 
 # API: FastAPI and Postgres only, no torch (D-52a); also serves the dashboard.
 FROM base AS api
 RUN uv sync --locked --no-dev --extra serve --no-install-project
+COPY README.md LICENSE ./
 COPY src ./src
 COPY configs ./configs
 RUN uv sync --locked --no-dev --extra serve
@@ -39,6 +42,7 @@ FROM base AS worker
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 RUN uv sync --locked --no-dev --extra serve --extra gpu --no-install-project
+COPY README.md LICENSE ./
 COPY src ./src
 COPY configs ./configs
 RUN uv sync --locked --no-dev --extra serve --extra gpu
