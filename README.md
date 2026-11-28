@@ -173,7 +173,26 @@ Reproduce: `uv run python scripts/benchmark_nlp.py --config configs/phase5/bench
 Upload a call, get its CallRecord: a FastAPI API, a Postgres job queue, one GPU worker and a React dashboard, run with `docker compose up` (ADR 0010). Measured end to end through the API by `scripts/benchmark_serving.py`; do not edit by hand.
 
 <!-- phase6:start -->
-Not measured yet: the frozen test run comes at the end of Phase 6 (P-16).
+36 simulated conversations (1.2916 h, `configs/data/conversations-test.yaml`), uploaded through the API to one worker on the reference laptop (RTX 4070 Laptop, 8 GB).
+
+| Channel | Diarization | ASR | NLP | Total (worker) | $ per audio hour |
+|---|---|---|---|---|---|
+| clean | 1.5 | 3.2 | 3.9 | 8.5 | 0.020 |
+| telephone | 1.4 | 4.0 | 4.4 | 9.8 | 0.023 |
+
+Seconds of processing per minute of audio. Cost = worker GPU-hours per audio hour x $0.14/h (RTX 4070 12 GB (cloud rental; the reference laptop has the 8 GB mobile part), getdeploying.com/gpus/nvidia-rtx-4070 (lowest on-demand, Theta EdgeCloud), 2026-11-28).
+
+| Channel | Simultaneous uploads | Calls/hour | Queue wait mean / p95 (s) | Time to result p50 / p95 (s) |
+|---|---|---|---|---|
+| clean | 1 | 168 | 1 / 1 | 21 / 21 |
+| clean | 4 | 185 | 24 / 50 | 32 / 78 |
+| clean | 16 | 189 | 137 / 291 | 143 / 305 |
+| telephone | 1 | 169 | 1 / 1 | 21 / 21 |
+| telephone | 4 | 166 | 35 / 69 | 49 / 87 |
+| telephone | 16 | 176 | 166 / 311 | 181 / 328 |
+
+One GPU worker takes one call at a time (D-52a), so throughput is capped and queue wait grows with the number of simultaneous uploads.
+Reproduce: `docker compose up`, then `uv run python scripts/benchmark_serving.py --config configs/phase6/benchmark.yaml --set test`
 <!-- phase6:end -->
 
 ## Development
