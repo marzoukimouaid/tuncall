@@ -30,11 +30,11 @@ uv run pytest tests/test_import.py::test_package_imports   # a single test
 uv run pre-commit run --all-files
 uv sync --extra cpu --extra serve         # + FastAPI/psycopg for the Phase 6 serving code
 TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest tests/test_serve_*.py
-cd web && npm ci && npm run build         # dashboard type-check + build (dist/ is served by the API)
+cd web && npm ci && npm test && npm run build   # dashboard unit tests (Vitest, D-84f), type-check + build (dist/ is served by the API)
 docker compose up                         # db + api + worker (needs NVIDIA Container Toolkit, .env)
 ```
 
-CI (`.github/workflows/ci.yml`, job name `checks`) runs `uv sync --locked --extra cpu --extra serve`, `ruff check`, `ruff format --check`, `pyright`, `pytest` (with a Postgres service for the serving tests; they skip locally without `TEST_DATABASE_URL`), the dashboard build and the API image build. `images.yml` pushes the api and worker images to GHCR on `main`. A stale `uv.lock` fails CI, so commit lockfile changes. A plain `uv sync` without an extra removes torch; `uv run` leaves it alone. `tests/test_asr_train.py` is the CPU smoke test (tiny random Whisper: train, beam eval, checkpoint, resume; D-83b). `--limit N` on the benchmark, `prepare_asr_data.py` and `train_asr.py` is the local pre-flight. peft, accelerate and pyannote.audio live in the torch extras, because they require torch; on the laptop (CUDA torch) sync with `uv sync --extra gpu`.
+CI (`.github/workflows/ci.yml`, job name `checks`) runs `uv sync --locked --extra cpu --extra serve`, `ruff check`, `ruff format --check`, `pyright`, `pytest` (with a Postgres service for the serving tests; they skip locally without `TEST_DATABASE_URL`), the dashboard tests and build, and the API image build. `images.yml` pushes the api and worker images to GHCR on `main`. A stale `uv.lock` fails CI, so commit lockfile changes. A plain `uv sync` without an extra removes torch; `uv run` leaves it alone. `tests/test_asr_train.py` is the CPU smoke test (tiny random Whisper: train, beam eval, checkpoint, resume; D-83b). `--limit N` on the benchmark, `prepare_asr_data.py` and `train_asr.py` is the local pre-flight. peft, accelerate and pyannote.audio live in the torch extras, because they require torch; on the laptop (CUDA torch) sync with `uv sync --extra gpu`.
 
 Pre-commit runs Ruff and pyright through `uv run` (versions come from `uv.lock`) and blocks files over 500 KB.
 

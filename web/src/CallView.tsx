@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { audioUrl, type Call, getCall, type Segment } from "./api";
-import { POLL_MS, StatusBadge } from "./ui";
+import { audioUrl, type Call, getCall } from "./api";
+import Lyrics from "./Lyrics";
+import { Chip, POLL_MS, StatusBadge } from "./ui";
 
-const time = (s: number) =>
-  `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // Pipeline order; JSONB storage does not keep the key order.
 const STAGES = ["diarize", "asr", "nlp"];
@@ -16,6 +16,7 @@ export default function CallView({ id }: { id: string }) {
   const [call, setCall] = useState<Call | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
+  const [view, setView] = useState<"lyrics" | "transcript">("lyrics");
   const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -43,15 +44,16 @@ export default function CallView({ id }: { id: string }) {
     };
   }, [id]);
 
-  if (!call) return <p className={error ? "text-red-700" : "text-slate-600"}>{error ?? "Loading…"}</p>;
+  if (!call)
+    return <p className={error ? "text-red-700" : "text-slate-600"}>{error ?? "Loading…"}</p>;
 
   const record = call.record;
   const speakers = record ? [...new Set(record.segments.map((s) => s.speaker))] : [];
   const roleOf = (spk: string) => record?.segments.find((s) => s.speaker === spk)?.role;
 
-  function play(seg: Segment) {
+  function seek(t: number) {
     if (!audio.current) return;
-    audio.current.currentTime = seg.start;
+    audio.current.currentTime = t;
     void audio.current.play();
   }
 
@@ -77,8 +79,8 @@ export default function CallView({ id }: { id: string }) {
       />
       {(call.status === "queued" || call.status === "processing") && (
         <p className="text-slate-600">
-          {call.status === "queued" ? "Waiting for the worker…" : "Processing…"} This page
-          updates by itself.
+          {call.status === "queued" ? "Waiting for the worker…" : "Processing…"} This page updates
+          by itself.
         </p>
       )}
       {record && (
@@ -98,64 +100,72 @@ export default function CallView({ id }: { id: string }) {
                 .join(", ")}
             </span>
           </div>
-          <ol className="space-y-2">
-            {record.segments.map((seg, i) => {
-              const active = now >= seg.start && now < seg.end;
-              const color = SPEAKER_CLASS[speakers.indexOf(seg.speaker) % 3];
-              return (
-                <li
-                  key={i}
-                  className={`rounded-lg border-l-4 bg-white p-3 shadow-sm ${color} ${
-                    active ? "ring-2 ring-blue-300" : ""
-                  }`}
-                >
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <button
-                      onClick={() => play(seg)}
-                      className="font-mono text-blue-700 hover:underline"
-                      aria-label={`Play from ${time(seg.start)}`}
-                    >
-                      ▶ {time(seg.start)}–{time(seg.end)}
-                    </button>
-                    <span className="font-medium text-slate-700">
-                      {seg.speaker} ({seg.role})
-                    </span>
-                    {seg.intent && <Chip label={`intent: ${seg.intent}`} />}
-                    {seg.sentiment && (
-                      <Chip
-                        label={seg.sentiment}
-                        className={
-                          seg.sentiment === "positive"
-                            ? "bg-green-100 text-green-900"
-                            : "bg-red-100 text-red-900"
-                        }
-                      />
-                    )}
-                    {seg.entities.map((e, j) => (
-                      <Chip key={j} label={`${e.type}: ${e.value}`} />
-                    ))}
-                  </div>
-                  {/* D-10: everything is Arabic script, so the transcript reads right-to-left */}
-                  <p dir="rtl" lang="ar" className="text-lg leading-relaxed">
-                    {seg.text_raw}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="flex gap-1 text-sm" role="tablist">
+            {(["lyrics", "transcript"] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`rounded px-3 py-1 capitalize ${
+                  view === v ? "bg-blue-700 text-white" : "bg-white text-slate-700 shadow-sm"
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          {view === "lyrics" ? (
+            <Lyrics segments={record.segments} now={now} seek={seek} />
+          ) : (
+            <ol className="space-y-2">
+              {record.segments.map((seg, i) => {
+                const active = now >= seg.start && now < seg.end;
+                const color = SPEAKER_CLASS[speakers.indexOf(seg.speaker) % 3];
+                return (
+                  <li
+                    key={i}
+                    className={`rounded-lg border-l-4 bg-white p-3 shadow-sm ${color} ${
+                      active ? "ring-2 ring-blue-300" : ""
+                    }`}
+                  >
+                    <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <button
+                        onClick={() => seek(seg.start)}
+                        className="font-mono text-blue-700 hover:underline"
+                        aria-label={`Play from ${time(seg.start)}`}
+                      >
+                        ▶ {time(seg.start)}–{time(seg.end)}
+                      </button>
+                      <span className="font-medium text-slate-700">
+                        {seg.speaker} ({seg.role})
+                      </span>
+                      {seg.intent && <Chip label={`intent: ${seg.intent}`} />}
+                      {seg.sentiment && (
+                        <Chip
+                          label={seg.sentiment}
+                          className={
+                            seg.sentiment === "positive"
+                              ? "bg-green-100 text-green-900"
+                              : "bg-red-100 text-red-900"
+                          }
+                        />
+                      )}
+                      {seg.entities.map((e, j) => (
+                        <Chip key={j} label={`${e.type}: ${e.value}`} />
+                      ))}
+                    </div>
+                    {/* D-10: everything is Arabic script, so the transcript reads right-to-left */}
+                    <p dir="rtl" lang="ar" className="text-lg leading-relaxed">
+                      {seg.text_raw}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </>
       )}
     </section>
-  );
-}
-
-function Chip({ label, className = "bg-slate-100 text-slate-700" }: {
-  label: string;
-  className?: string;
-}) {
-  return (
-    <span dir="auto" className={`rounded px-1.5 py-0.5 ${className}`}>
-      {label}
-    </span>
   );
 }
