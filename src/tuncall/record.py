@@ -5,7 +5,8 @@ segments and run metadata. Speakers are anonymous (``S1``, ``S2``, ...). No ``wo
 times are per turn only (D-23a). Phase 5 (D-55a) adds per segment the intent, entities and
 sentiment, the speaker's role guess, and ``meta.nlp_model_versions``; they stay empty when
 the pipeline runs without NLP models. Phase 7 (D-60f) adds ``text_base``: the turn as the
-base Whisper model writes it, for the comparison screen.
+base Whisper model writes it, for the comparison screen; and the ``Summary`` card (D-33b,
+D-33c).
 """
 
 from typing import Literal
@@ -18,6 +19,15 @@ from tuncall.config import StrictModel
 class Entity(StrictModel):
     type: str
     value: str
+
+
+class Summary(StrictModel):
+    """D-33b: one structured English card per call."""
+
+    reason: str = Field(min_length=1)  # why the customer called
+    actions: str = Field(min_length=1)  # what the agent did
+    outcome: Literal["resolved", "unresolved", "escalated"]
+    follow_up: str  # what happens next; empty if nothing
 
 
 class Segment(StrictModel):
