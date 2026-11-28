@@ -11,11 +11,12 @@
 3. Writes the judge's work list ``<judge_dir>/judge-<set>-todo.jsonl``: the call and the card
    under an id that hides the model. Sonnet helpers write ``judge-<set>-*.out.jsonl`` rows
    ``{"id", "faithful": bool, "covers": bool}`` (the D-31c flow).
-4. dev: writes the owner's calibration sheet (30 calls, 15 cards from each model, shuffled)
-   unless it exists. The owner answers it before seeing the judge's answers.
+4. dev: writes the calibration sheet (30 calls, 15 cards from each model, shuffled) unless it
+   exists. It is answered by a second, independent Claude pass that never sees the judge's
+   answers (D-72d; the owner was to answer it, D-72b).
 5. With all judgements in: faithful / covers rates per model with CIs (a card that does not
-   parse fails both), and on dev the judge's agreement with the owner. The judge's rates count
-   only if it agrees on at least ``agreement`` of the owner's answers for each question.
+   parse fails both), and on dev the judge's agreement with the calibration sheet. The judge's
+   rates count only if it agrees on at least ``agreement`` of the sheet's answers per question.
 
 Scores are on gold transcripts only: the test calls have no audio (D-72a).
 """
@@ -218,9 +219,10 @@ def readme_block(results: dict[str, Any]) -> str:
         [
             f"Test set: {results['calls']} synthetic calls, scored once on their gold transcripts "
             "(the test calls have no audio, so the effect of ASR errors is not measured). "
-            "Outcome is a label; faithful and covers are a Claude Sonnet judge's yes/no answers, "
-            f"which count because it agreed with the owner on {results['calibration']} of 30 "
-            "validation cards. 95% bootstrap CIs.",
+            "Outcome is a label; faithful and covers are a Claude Sonnet judge's yes/no answers. "
+            "The judge was checked against a second, independent Claude pass (not a human) on "
+            f"30 validation cards and agreed on {results['calibration']} (faithful / covers), "
+            "so these two columns are model-rated. 95% bootstrap CIs.",
             "",
             *rows,
             "",
