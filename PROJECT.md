@@ -123,7 +123,7 @@ Rule: **every claim in the README must come with a number and the eval script th
 
 **C5 — Knowledge & Analytics**
 - Store structured call records.
-- Hybrid search (keyword + vector) over transcripts, then RAG Q&A with citations to call segments (D-40…D-43).
+- ~~Hybrid search (keyword + vector) over transcripts, then RAG Q&A with citations to call segments (D-40…D-43).~~ Out of scope (P-21): RAG goes to a separate project.
 - Aggregate analytics.
 
 **C6 — Serving & Backend**
@@ -181,7 +181,7 @@ Every output records **which model version produced it**, so any result can be t
 | **4. Diarization + pipeline** | Audio → diarized transcript, end to end | Pipeline eval (DER + cpWER + WER/CER) on simulated conversations (D-13b, D-70b) | Done (2026-11-27, P-13; README "Diarized pipeline") | [M4](https://github.com/marzoukimouaid/tuncall/milestone/5) |
 | **5. NLP** | Intent / sentiment / NER / speaker roles (summaries moved to Phase 7, D-33a) | Encoder vs Qwen LoRA comparison table; chosen model per task shipped | Done (2026-11-28, P-15; README "Intent, entities, sentiment and roles") | [M5](https://github.com/marzoukimouaid/tuncall/milestone/6) |
 | **6. Serving & product** | API, job queue, storage, dashboard, demo | ~~Deployed demo; load/latency numbers~~ P-16: `docker compose up` runs the whole stack on an 8 GB GPU; images built by CI and pushed to GHCR; README "Serving" block from a script; §2 System targets set; ~~demo video~~ (moved to Phase 8, P-19) | Done (2026-11-28, P-19; README "Serving", plan: [ADR 0010](docs/adr/0010-phase6-serving.md)) | [M6](https://github.com/marzoukimouaid/tuncall/milestone/7) |
-| **7. Knowledge layer** | Search + RAG + analytics | RAG eval (retrieval + faithfulness) | Not started | [M7](https://github.com/marzoukimouaid/tuncall/milestone/8) |
+| **7. Summaries & demo UI** | ~~Search + RAG + analytics~~ Summary LoRA, lyrics player, model comparison screen, analytics view (P-21) | ~~RAG eval (retrieval + faithfulness)~~ README summary scores from a script (test run once); the three screens working on the P-17v2 call | Not started | [M7](https://github.com/marzoukimouaid/tuncall/milestone/8) |
 | **8. Hardening & publish** | CI gates, monitoring, write-up, releases | Public release (scope per P-04), including the demo video (P-17, moved from Phase 6 by P-19) | Not started | [M8](https://github.com/marzoukimouaid/tuncall/milestone/9) |
 | **9. Stretch** | Real-time voice agent | Latency budget met | Not started | [M9](https://github.com/marzoukimouaid/tuncall/milestone/10) |
 
@@ -340,16 +340,16 @@ Grouped by area. Each one becomes a Decision Log entry once answered. **Only row
 | D-30 | Label taxonomy (intents, sentiment scale, entity types)? | Ideally modelled on a realistic telecom/bank support domain; ✅ decided 2026-11-27 → §9 (D-30a) |
 | D-31 | Labelling strategy? | Manual / LLM-assisted pre-labels + human review / weak supervision; ✅ decided 2026-11-27 → §9 (D-31a) |
 | D-32 | Models to compare? | Prompted large LLM; encoder (e.g. TunBERT, MARBERT, XLM-R family); small LLM + LoRA; ✅ decided 2026-11-27 → §9 (D-32a) |
-| D-33 | Summarization: which model, which output language (Darija / French / English / Arabic)? | Moved to Phase 7 (D-33a); still open |
+| D-33 | Summarization: which model, which output language (Darija / French / English / Arabic)? | Moved to Phase 7 (D-33a); ✅ decided 2026-11-28 → §9 (D-33b) |
 | D-34 | Text normalization / transliteration module (Arabizi ↔ Arabic)? | ✅ decided 2026-11-27 → §9 (D-34a) |
 
 ### Knowledge layer
 | ID | Question | Notes |
 |---|---|---|
-| D-40 | Vector store? | pgvector / Qdrant / other |
-| D-41 | Embedding model? | multilingual options; fine-tune for Darija or not |
-| D-42 | Reranker? Fine-tuned or off-the-shelf? | |
-| D-43 | LLM for RAG answers: hosted API or self-hosted? Which? | |
+| D-40 | Vector store? | pgvector / Qdrant / other; out of scope 2026-11-28 (P-21) |
+| D-41 | Embedding model? | multilingual options; fine-tune for Darija or not; out of scope 2026-11-28 (P-21) |
+| D-42 | Reranker? Fine-tuned or off-the-shelf? | out of scope 2026-11-28 (P-21) |
+| D-43 | LLM for RAG answers: hosted API or self-hosted? Which? | out of scope 2026-11-28 (P-21) |
 
 ### Serving & backend
 | ID | Question | Notes |
@@ -372,7 +372,7 @@ Grouped by area. Each one becomes a Decision Log entry once answered. **Only row
 |---|---|---|
 | D-70 | Eval harness: custom or built on a framework? | ASR metrics ✅ decided (D-70a); rest open |
 | D-71 | Run evals in CI? Which ones block a merge? | |
-| D-72 | LLM-as-judge for summaries/RAG, calibrated against human ratings? | |
+| D-72 | LLM-as-judge for summaries/RAG, calibrated against human ratings? | Summaries ✅ decided 2026-11-28 → §9 (D-72a); RAG out of scope (P-21) |
 | D-73 | Statistical rigor: confidence intervals / bootstrap on WER deltas? | ✅ decided → §9 |
 
 ### MLOps & infra
@@ -391,7 +391,7 @@ Grouped by area. Each one becomes a Decision Log entry once answered. **Only row
 ### Stretch — voice agent
 | ID | Question | Notes |
 |---|---|---|
-| D-90 | Include it at all? | |
+| D-90 | Include it at all? | ✅ decided 2026-11-28 → §9 (D-90b: not built) |
 | D-91 | TTS approach? | Fine-tune an open TTS on Darija / French-only TTS / none |
 | D-92 | Real-time transport? | WebRTC (e.g. LiveKit) / WebSocket |
 
@@ -595,9 +595,19 @@ ADRs (`docs/adr/`): [0001 D-10 transcription convention](docs/adr/0001-transcrip
 | D-70e | 2026-11-28 | **Serving metrics** (§2 System row): latency = processing seconds per minute of audio, by stage (diarization, ASR, NLP); load = N simultaneous uploads with N = 1, 4, 16, giving throughput (calls/hour), queue wait and p95 time to result (one worker, so throughput is capped, reported honestly); cost per hour of audio = GPU-hours × hourly rental price of a comparable GPU (price, date and source in the config). Measured **end to end through the API**. Knobs tuned on the **dev** simulated conversations; README numbers from **one run on the frozen test** conversations, clean and telephone. Targets set from that run (P-05 rule) | Numbers a user would see; same dev/test discipline as P-13/P-15 | In-process timing only; electricity as cost |
 | D-83c | 2026-11-28 | **CI additions:** a Postgres service for the serving tests; the dashboard type-check + build; PRs build the API image without pushing (the CUDA worker image is built only on `main`); `images.yml` pushes both images to GHCR on `main`. Everything a PR needs stays in the required `checks` job, so branch protection doesn't change | — | — |
 | D-71a | 2026-11-28 | **Serving tests:** API tests against a real Postgres; worker tests with a stub `process` returning a fixed CallRecord (claim, lease reclaim, retry, failure, delete). One manual end-to-end run on the laptop with the real models before the PR | Real SQL semantics (SKIP LOCKED, leases) need a real Postgres | — |
-| P-17 | 2026-11-28 | **Demo video audio:** a simulated test conversation (TEDxTN clips stitched together). The owner records the video | No real calls (D-08v2) | Owner role-playing a call; TTS |
+| ~~P-17~~ | 2026-11-28 | **SUPERSEDED by P-17v2.** ~~**Demo video audio:** a simulated test conversation (TEDxTN clips stitched together). The owner records the video~~ | No real calls (D-08v2) | Owner role-playing a call; TTS |
 | P-18 | 2026-11-28 | **Serving targets set (P-05 rule, as P-13):** the targets are the first serving run's frozen-test numbers rounded up: worker time ≤ 9 s per minute of audio on clean, ≤ 10 s on telephone; cost ≤ $0.02 / $0.03 per audio hour at $0.14/h. Test run once, 2026-11-28 (`scripts/benchmark_serving.py --set test`, Compose stack on the laptop, 36 conversations, 1.29 h). Findings: 6–7x faster than real time; NLP (Qwen) is the slowest stage, then ASR; one worker caps throughput at ~170–190 calls/hour, so 16 simultaneous uploads wait up to ~5 minutes for a result (p95 305 s clean, 328 s telephone). Two 8 GB fixes came from the dev run: pyannote embedding batch 8 (default 32) and Qwen generation batch 4 for serving (`configs/phase6/qwen.yaml`; Phase 5 keeps 16); the desktop holds ~1 GB of the GPU | Lower is better, so rounding up keeps the targets met by what ships | Load-based targets (they measure the single-worker cap, not the code); rounding to the nearest unit |
 | P-19 | 2026-11-28 | **Phase 6 closed; demo video moved to Phase 8:** P-16 items 1–4 are met (stack verified end to end with the real models, images built by CI on `main`, README "Serving" block, P-18 targets). The demo video (P-17 audio unchanged) becomes part of the Phase 8 public release | It shows the release, so it is recorded next to the other publish artifacts (P-04); nothing in Phases 7–8 depends on it | Keep Phase 6 open until the video is recorded |
+| P-17v2 | 2026-11-28 | **Demo audio = a real simulated call** recorded by the owner with real people: written consent from everyone recorded (it will be public), recorded mono over a real phone line, improvised from an outline (complaint, amounts, offer names, French words, an angry turn) rather than read. **Showcase only:** no metric is ever quoted from it; numbers come from the frozen test sets | Stitched TEDxTN talks don't look like a customer call, and RAG over them can't answer call questions | TEDxTN conversations (P-17); TTS-voiced synthetic calls; two clean mics |
+| D-60b | 2026-11-28 | **Lyrics-style call player** in the existing `web/` dashboard: the current line in the middle, the next one takes over on time; speakers on two sides with the role guess as a label; background colour follows the line's sentiment; entities shown as chips in the line and intent as a tag; a summary card at the end (D-33). Long turns are split into short lines (method still open) | Shows the ASR and NLP output in sync with the audio rather than hiding it | Plain scrolling transcript; a separate demo site |
+| D-60c | 2026-11-28 | **Model comparison screen** in the app: base Whisper next to the fine-tuned model on the same clip (right-to-left, differences highlighted), with the frozen-test WER/CER bars read from the benchmark output | Strongest proof of the project's own work; real screen, so the video shows real output | Comparison animated in a video editor; no comparison |
+| ~~D-90a~~ | 2026-11-28 | **SUPERSEDED by D-90b.** ~~**Voice agent included, as voice Q&A over the uploaded calls:** the user asks in Darija, it answers aloud using RAG over the calls, shows the transcript of the question and cites call segments that open the lyrics player (D-60b) at that moment; animated orb UI. Built **last in Phase 7**, after search + RAG + summaries + eval. TTS (D-91) and transport (D-92) still open~~ | Uses the project's own ASR and call data; a generic support bot would need an invented knowledge base and would show mostly third-party models | Generic customer-support voice bot; no voice agent |
+| ~~P-20~~ | 2026-11-28 | **SUPERSEDED by P-20v2.** ~~**Two demo videos in Phase 8** (P-19): a ~45–60 s commercial (comparison hook from D-60c → test-set number → lyrics player → voice Q&A → end card) and a 3–5 min single-take browser walkthrough (upload the P-17v2 call → pipeline → lyrics player → questions → citation jump). Both filmed from the real app, no mocked footage~~ | The commercial grabs attention, the walkthrough proves it works end to end | One video; mocked-up transcripts |
+| D-33b | 2026-11-28 | **Summaries (closes D-33):** a **summary LoRA on Qwen3 4B Instruct** (same base, revision and 4-bit setup as the Phase 5 adapters, switched per task), trained on the 100 synthetic train calls; plain Qwen3 4B prompted zero-shot is the baseline row. Reference summaries are written by Claude Sonnet from each call's gold text, the D-31c way (work lists, fixed prompt, replies checked, hashed, split 100 / 30 / 70 like the calls); the owner spot-checks about 20. Output is a **structured English card**: reason, what was done, outcome (resolved / unresolved / escalated), follow-up. Input = the call's turns with the role guess as speaker name. Tuned on validation; the 70 test calls run once | D-55a keeps shipped models local, and Qwen is already loaded in the worker, so it costs one adapter and no extra VRAM; a fixed structure renders as the D-60b card and makes outcome scoreable; English matches the UI (D-60a) and the video audience | API model for summaries; Qwen3 8B (doesn't fit next to Whisper + pyannote in 8 GB); free-paragraph summaries; French or Darija output; owner-written references |
+| D-72a | 2026-11-28 | **Summary scoring (closes D-72 for summaries; RAG is decided with D-40–43):** **outcome** scored as a label (accuracy + macro-F1 with bootstrap CIs, `nlp/metrics.py`); the text fields rated by an **LLM judge** (Claude Sonnet, D-31c way) for **faithfulness** (nothing invented) and **coverage** (nothing important missing). The judge is **calibrated** against the owner's own ratings of about 30 validation summaries, and its scores count only if it agrees with the owner (threshold set before rating). No ROUGE. Scores are on gold transcripts only: the test calls have no audio, so the effect of ASR errors on summaries isn't measured, and the README says so | Only the owner can check Darija; a calibrated judge scales that to 70 calls; ROUGE rewards wording, not correctness | ROUGE / BERTScore; uncalibrated judge; owner rating every test summary |
+| P-21 | 2026-11-28 | **Phase 7 rescoped to "Summaries & demo UI"; RAG and search dropped from the project:** Phase 7 = the summary LoRA and its eval (D-33b, D-72a), the lyrics player (D-60b), the model comparison screen (D-60c) and an **analytics view** (counts of intent, sentiment and outcome across calls, plain SQL over stored CallRecords). Exit: README summary scores from a script (test run once) and the three screens working on the P-17v2 call. D-40–D-43 are out of scope | The project showcases Darija speech and NLP; RAG would be another month of work and is better shown in its own project, where it's the main subject | Full search + RAG + eval (D-40–43); keyword search only |
+| D-90b | 2026-11-28 | **Voice agent dropped (supersedes D-90a):** stays a stretch goal (C10), not built in Phase 7 | Its premise was voice Q&A over the calls via RAG (P-21 drops RAG); what's left (one-call Q&A, plain Darija chat) repeats the summary card or shows mostly third-party models | Voice Q&A over one call in context; plain Darija voice chat |
+| P-20v2 | 2026-11-28 | **Two demo videos in Phase 8** (P-19, amends P-20): a ~45–60 s commercial (comparison hook from D-60c → test-set number → lyrics player → summary card / analytics view → end card) and a 3–5 min single-take browser walkthrough (upload the P-17v2 call → pipeline → lyrics player → summary → analytics). Both filmed from the real app, no mocked footage | Same as P-20, without the voice agent (D-90b) | Keeping a voice shot |
 
 **Effect of D-80v2:** no MinIO and no local MLflow/Postgres containers for tracking. Docker is still used for the serving stack in later phases. Infrastructure skills are shown there (API, Postgres, job queue, monitoring, CI/CD).
 
