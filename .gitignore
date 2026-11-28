@@ -37,3 +37,5 @@ mlruns/
 
 # omc runtime state
 .omc/
+# Dashboard dependencies (web/)
+node_modules/
