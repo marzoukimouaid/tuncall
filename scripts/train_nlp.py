@@ -3,8 +3,10 @@ then validation scores with bootstrap CIs (D-70d). Rerunning resumes from the ch
 
     uv run python scripts/train_nlp.py --config configs/phase5/encoder.yaml [--model marbertv2]
     uv run python scripts/train_nlp.py --config configs/phase5/qwen.yaml [--task intent]
+    uv run python scripts/train_nlp.py --config configs/phase7/qwen-summary.yaml --task summary
 
 ``--limit N`` trains and scores on the first N examples of each split (pre-flight).
+The summary task (Phase 7, Qwen only) is scored here on its outcome only (D-72a).
 Scores go to ``outputs/phase5/validation/<model>-<task>.json`` and MLflow (``phase5-nlp``).
 A model/task whose JSON exists is skipped: delete the JSON to retrain after a config change.
 """
@@ -21,8 +23,8 @@ from tuncall.config import load_config
 from tuncall.data.lexicon import load_lexicon
 from tuncall.data.testsets import REPO_ROOT, sha256_file
 from tuncall.nlp.data import ROLES, call_turns
-from tuncall.nlp.metrics import Score, parse_entities, parse_label, parse_roles
-from tuncall.nlp.tasks import TASKS, label_set, load_task, role_gold, scores
+from tuncall.nlp.metrics import Score, parse_entities, parse_label, parse_roles, parse_summary
+from tuncall.nlp.tasks import SUMMARY, TASKS, label_set, load_task, role_gold, scores
 from tuncall.tracking import Tracker
 
 OUT = REPO_ROOT / "outputs/phase5/validation"
@@ -58,6 +60,8 @@ def run_qwen(cfg: Any, task: str, data: tuple, tracker: Tracker) -> dict[str, Sc
             preds.append((role_gold(val, seed), pred))
     elif task == "entities":
         preds = [parse_entities(r) for r in replies(None)]
+    elif task == SUMMARY:
+        preds = [parse_summary(r) for r in replies(None)]
     else:
         preds = [parse_label(r, task, labels) for r in replies(None)]
     return scores(task, val, preds)
@@ -66,7 +70,9 @@ def run_qwen(cfg: Any, task: str, data: tuple, tracker: Tracker) -> dict[str, Sc
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--task", choices=TASKS, action="append", help="default: all four")
+    parser.add_argument(
+        "--task", choices=(*TASKS, SUMMARY), action="append", help="default: the four Phase 5 tasks"
+    )
     parser.add_argument("--model", action="append", help="encoder names; default: all")
     parser.add_argument("--limit", type=int, help="first N examples per split (pre-flight)")
     args = parser.parse_args()
@@ -81,6 +87,8 @@ def main() -> None:
 
         cfg = load_config(args.config, EncoderConfig)
         names = args.model or list(cfg.models)
+        if args.task and SUMMARY in args.task:
+            parser.error("the summary task is Qwen only (D-33b)")
     if args.limit:
         cfg = cfg.model_copy(update={"output_root": cfg.output_root / f"limit-{args.limit}"})
     lexicon = load_lexicon(REPO_ROOT / cfg.data.lexicon)

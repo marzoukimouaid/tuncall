@@ -14,8 +14,9 @@ One summary per call, in English (D-33b):
 | `outcome` | `resolved`, `unresolved` or `escalated` |
 | `follow_up` | what happens next, or empty |
 
-The model reads the call's turns with each speaker's role as the name, the same input as
-the role task (`nlp.data.call_turns`). It replies in JSON, like the Phase 5 tasks.
+The model reads the call's turns with each line's role as the speaker name (gold roles in
+training and scoring, the role guess in the pipeline). It replies in JSON, like the Phase 5
+tasks.
 
 ## Steps
 

@@ -1,0 +1,9 @@
+# Phase 7 summary LoRA (D-33b, D-33c): the Phase 5 Qwen setup (same base, revision, 4-bit,
+# LoRA and trainer settings, D-32f) plus the frozen reference cards.
+#   uv run python scripts/train_nlp.py --config configs/phase7/qwen-summary.yaml --task summary
+base: ../phase5/qwen.yaml
+experiment: phase7-summary
+data:
+  summaries: configs/data/summaries.yaml
+output_root: checkpoints/phase7/qwen  # the adapter goes to output_root/summary
+# Call + card is at most 859 tokens (train + validation), so the default batch 2 x 8 fits.

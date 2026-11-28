@@ -23,7 +23,7 @@ from pydantic import ValidationError
 
 from tuncall.config import StrictModel, load_config
 from tuncall.data.testsets import REPO_ROOT, sha256_file
-from tuncall.nlp.data import Call, CallSet, dumps, file_sha256
+from tuncall.nlp.data import Call, CallSet, SummarySet, dumps, file_sha256
 from tuncall.record import Summary
 
 SUMMARIES = REPO_ROOT / "configs/data/summaries.jsonl"
@@ -57,16 +57,6 @@ class SummaryGen(StrictModel):
     calls: Path
     seed: int
     spot_check: int
-
-
-class SummarySet(StrictModel):
-    """``configs/data/summaries.yaml``: the frozen references."""
-
-    model: str
-    prompt_sha256: str
-    calls_sha256: str  # the calls they summarize; the split is theirs
-    summaries: str
-    summaries_sha256: str
 
 
 def prompt(call: Call) -> str:
