@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { Entity, Segment } from "./api";
+import type { Entity, Segment, Summary } from "./api";
 import { currentLine, lyricLines } from "./lyrics";
 import { Chip } from "./ui";
 
@@ -15,10 +15,12 @@ const SENTIMENT_BG = {
 // the intent as a tag.
 export default function Lyrics({
   segments,
+  summary,
   now,
   seek,
 }: {
   segments: Segment[];
+  summary?: Summary | null;
   now: number;
   seek: (t: number) => void;
 }) {
@@ -84,8 +86,40 @@ export default function Lyrics({
           </div>
         );
       })}
+      {summary && <SummaryCard summary={summary} />}
       <div className="h-[30vh]" aria-hidden />
     </div>
+  );
+}
+
+const OUTCOME_CLASS: Record<Summary["outcome"], string> = {
+  resolved: "bg-green-100 text-green-900",
+  unresolved: "bg-red-100 text-red-900",
+  escalated: "bg-amber-100 text-amber-900",
+};
+
+/** D-60b: the call's summary card (D-33b) after the last line. */
+function SummaryCard({ summary }: { summary: Summary }) {
+  const rows = [
+    ["Reason", summary.reason],
+    ["Actions", summary.actions],
+    ["Follow-up", summary.follow_up || "Nothing follows."],
+  ];
+  return (
+    <section className="mx-auto mt-10 max-w-xl space-y-2 rounded-lg bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Call summary</h2>
+        <Chip label={summary.outcome} className={OUTCOME_CLASS[summary.outcome]} />
+      </div>
+      <dl className="space-y-1.5 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

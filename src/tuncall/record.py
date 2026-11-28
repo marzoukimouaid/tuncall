@@ -5,8 +5,8 @@ segments and run metadata. Speakers are anonymous (``S1``, ``S2``, ...). No ``wo
 times are per turn only (D-23a). Phase 5 (D-55a) adds per segment the intent, entities and
 sentiment, the speaker's role guess, and ``meta.nlp_model_versions``; they stay empty when
 the pipeline runs without NLP models. Phase 7 (D-60f) adds ``text_base``: the turn as the
-base Whisper model writes it, for the comparison screen; and the ``Summary`` card (D-33b,
-D-33c).
+base Whisper model writes it, for the comparison screen; and the call's ``summary`` card (D-33b,
+D-33c), empty without the summary model.
 """
 
 from typing import Literal
@@ -62,3 +62,4 @@ class CallRecord(StrictModel):
     channels: int
     segments: list[Segment]
     meta: Meta
+    summary: Summary | None = None  # Phase 7 (D-33b); None without the model or if invalid

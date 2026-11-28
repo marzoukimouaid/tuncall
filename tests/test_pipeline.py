@@ -5,6 +5,7 @@ from tuncall.asr import ModelRef
 from tuncall.diarize import Span, relabel
 from tuncall.nlp.predict import NlpModel
 from tuncall.pipeline import Models, NlpSettings, PipelineConfig, annotate, build_record
+from tuncall.record import Summary
 
 
 def test_relabel_names_by_first_speech_and_merges_turns() -> None:
@@ -67,6 +68,9 @@ def test_compare_base_needs_an_adapter() -> None:
         )
 
 
+CARD = Summary(reason="Slow line.", actions="Reset it.", outcome="resolved", follow_up="")
+
+
 def test_annotate_fills_phase5_fields() -> None:
     from tuncall.asr.train import ModelRef as HubRef
 
@@ -77,7 +81,7 @@ def test_annotate_fills_phase5_fields() -> None:
         nlp=NlpSettings(
             tasks={
                 t: NlpModel(kind="encoder", base=ref, path=Path(t))
-                for t in ("intent", "entities", "sentiment", "role")
+                for t in ("intent", "entities", "sentiment", "role", "summary")
             }
         ),
     )
@@ -92,6 +96,7 @@ def test_annotate_fills_phase5_fields() -> None:
         "sentiment": lambda xs: [None, "negative"],
         "entities": lambda xs: [(("time", "غدوة"),), ()],
         "role": role,
+        "summary": lambda calls: seen.append(calls) or [CARD],
     }
     models = Models(cfg, None, None, None, {"seo": "سيو"}, nlp)
     record = build_record(
@@ -105,7 +110,9 @@ def test_annotate_fills_phase5_fields() -> None:
         processing_ms={},
     )
     out = annotate(models, record)
-    assert seen == [[[("S1", "عسلامة سيو"), ("S2", "إي")]]]  # lexicon applied (D-34a)
+    assert seen[0] == [[("S1", "عسلامة سيو"), ("S2", "إي")]]  # lexicon applied (D-34a)
+    assert seen[1] == [[("agent", "عسلامة سيو"), ("unknown", "إي")]]  # role guess names lines
+    assert out.summary == CARD
     assert [s.role for s in out.segments] == ["agent", "unknown"]
     assert [s.sentiment for s in out.segments] == [None, "negative"]
     assert out.segments[0].intent == "alarm_set"

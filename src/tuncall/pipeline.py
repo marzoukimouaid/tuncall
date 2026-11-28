@@ -163,7 +163,8 @@ def annotate(models: Models, record: CallRecord) -> CallRecord:
     """Fill the Phase 5 fields from the shipped NLP models (D-55a).
 
     Each turn's text goes in the training convention (``target_text``, D-34a); the role model
-    sees the whole call, and a speaker it gives no role keeps ``unknown``.
+    sees the whole call, and a speaker it gives no role keeps ``unknown``. The summary model
+    (Phase 7) reads the whole call with each line's role guess as the speaker name.
     """
     segs, nlp = record.segments, models.nlp
     texts = [target_text(s.text_raw, models.lexicon) for s in segs]
@@ -179,12 +180,17 @@ def annotate(models: Models, record: CallRecord) -> CallRecord:
         roles = nlp["role"]([[(s.speaker, t) for s, t in zip(segs, texts, strict=True)]])[0]
         for f, s in zip(fields, segs, strict=True):
             f["role"] = roles.get(s.speaker) or "unknown"
+    summary = None
+    if "summary" in nlp and segs:  # D-33b: after the roles, which name the speakers
+        turns = [(f.get("role", "unknown"), t) for f, t in zip(fields, texts, strict=True)]
+        summary = nlp["summary"]([turns])[0]
     assert models.cfg.nlp is not None
     versions = {t: models.cfg.nlp.tasks[t].version for t in nlp}
     return record.model_copy(
         update={
             "segments": [s.model_copy(update=f) for s, f in zip(segs, fields, strict=True)],
             "meta": record.meta.model_copy(update={"nlp_model_versions": versions}),
+            "summary": summary,
         }
     )
 

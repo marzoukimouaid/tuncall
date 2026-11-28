@@ -35,11 +35,45 @@ export default function Analytics() {
         <p className="text-slate-600">No processed calls yet.</p>
       ) : (
         <>
+          <Outcomes data={data} />
           <Panel title="Intent" counts={data.intent} />
           <Panel title="Sentiment" counts={data.sentiment} color={SENTIMENT_BAR} />
         </>
       )}
     </div>
+  );
+}
+
+const OUTCOME_BAR: Record<string, string> = {
+  resolved: "bg-green-500",
+  unresolved: "bg-red-500",
+  escalated: "bg-amber-500",
+};
+
+// Phase 7: one count per call, from its summary card (D-33b)
+function Outcomes({ data }: { data: Data }) {
+  return (
+    <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm">
+      <h2 className="font-semibold">Call outcome</h2>
+      <div className="max-w-md space-y-1.5">
+        {data.outcome.map((o) => (
+          <div key={o.label ?? ""} className="text-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>{o.label ?? "No summary"}</span>
+              <span>
+                {o.n} · {pct(o.n, data.calls)}%
+              </span>
+            </div>
+            <div className="h-2 rounded bg-slate-100">
+              <div
+                className={`h-2 rounded ${o.label ? OUTCOME_BAR[o.label] : "bg-slate-300"}`}
+                style={{ width: `${pct(o.n, data.calls)}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

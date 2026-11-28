@@ -120,7 +120,7 @@ export default function CallView({ id }: { id: string }) {
             ))}
           </div>
           {view === "lyrics" ? (
-            <Lyrics segments={record.segments} now={now} seek={seek} />
+            <Lyrics segments={record.segments} summary={record.summary} now={now} seek={seek} />
           ) : view === "compare" ? (
             <Compare record={record} seek={seek} />
           ) : (

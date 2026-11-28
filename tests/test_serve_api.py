@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from serve_fixtures import fixed_record
+from tuncall.record import Summary
 from tuncall.serve import ServeConfig, db
 from tuncall.serve.app import create_app
 
@@ -155,3 +156,15 @@ def test_analytics_counts_turns_of_done_calls_by_role(client: TestClient, db_url
         {"role": "customer", "label": None, "n": 1},
         {"role": "customer", "label": "negative", "n": 1},
     ]
+
+
+def test_analytics_counts_calls_by_summary_outcome(client: TestClient, db_url: str) -> None:
+    card = Summary(reason="No line.", actions="Opened a ticket.", outcome="escalated", follow_up="")
+    for record in (fixed_record().model_copy(update={"summary": card}), fixed_record()):
+        upload(client)
+        with db.connect(db_url) as conn:
+            claim = db.claim(conn, 60, 2)
+            assert claim is not None
+            db.complete(conn, claim, record)
+    got = client.get("/analytics").json()
+    assert got["outcome"] == [{"label": "escalated", "n": 1}, {"label": None, "n": 1}]

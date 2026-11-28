@@ -21,6 +21,14 @@ export interface Segment {
   text_base: string | null; // D-60f: the same turn from base Whisper, when asked for
 }
 
+// D-33b: the call's summary card (Phase 7); older records have none
+export interface Summary {
+  reason: string;
+  actions: string;
+  outcome: "resolved" | "unresolved" | "escalated";
+  follow_up: string;
+}
+
 export interface CallRecord {
   call_id: string;
   source: string;
@@ -35,6 +43,7 @@ export interface CallRecord {
     nlp_model_versions: Record<string, string>;
     base_asr_model_version: string | null;
   };
+  summary?: Summary | null;
 }
 
 export interface Call {
@@ -113,6 +122,7 @@ export interface Analytics {
   calls: number;
   intent: Count[];
   sentiment: Count[];
+  outcome: { label: Summary["outcome"] | null; n: number }[]; // per call; null: no summary
 }
 
 export const getAnalytics = () => fetch("/analytics").then((r) => json<Analytics>(r));

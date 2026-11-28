@@ -97,15 +97,7 @@ the GPU end to end: the running worker image is older than the comparison code
 
 **Next, in order:**
 1. **Test run: done (2026-11-28, D-72e).** 70 calls, outcome accuracy / macro-F1: LoRA 0.786 / 0.666, zero-shot 0.700 / 0.275 (README `phase7` block).
-2. **Step 4, pipeline and screens.**
-   - `CallRecord.summary` (`record.Summary` exists).
-   - `nlp/predict.py` loads the summary adapter next to the Phase 5 ones. It lives under a
-     different root, `checkpoints/phase7/qwen`, which is mounted into the worker by compose.
-   - `pipeline.annotate` builds the input from the turns with the role guess as speaker
-     name.
-   - Add it to the serving config.
-   - The lyrics player shows the card at the end (D-60b).
-   - Analytics adds outcome counts per call.
+2. **Step 4, pipeline and screens: code done (D-33f),** tested with pytest + Vitest; not yet run on the GPU with a real call.
 3. Push the branch and open the PRs: #80 first, then this branch.
 
 **Things to know:**

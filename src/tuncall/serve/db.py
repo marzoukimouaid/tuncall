@@ -198,12 +198,18 @@ class Count(BaseModel):
     n: int
 
 
+class OutcomeCount(BaseModel):
+    label: str | None  # None: the call has no summary (no model, or an invalid card)
+    n: int
+
+
 class Analytics(BaseModel):
-    """D-60h: turn counts per role across all done calls."""
+    """D-60h: turn counts per role across all done calls; Phase 7: calls per outcome."""
 
     calls: int
     intent: list[Count]
     sentiment: list[Count]
+    outcome: list[OutcomeCount]
 
 
 def analytics(conn: psycopg.Connection[Any]) -> Analytics:
@@ -215,5 +221,14 @@ def analytics(conn: psycopg.Connection[Any]) -> Analytics:
         )
         return [Count.model_validate(r) for r in rows]
 
+    outcome = conn.execute(
+        "SELECT record->'summary'->>'outcome' AS label, count(*) AS n"
+        " FROM calls WHERE status = 'done' GROUP BY 1 ORDER BY 2 DESC, 1"
+    )
     row = conn.execute("SELECT count(*) AS n FROM calls WHERE status = 'done'").fetchone()
-    return Analytics(calls=row["n"] if row else 0, intent=by("intent"), sentiment=by("sentiment"))
+    return Analytics(
+        calls=row["n"] if row else 0,
+        intent=by("intent"),
+        sentiment=by("sentiment"),
+        outcome=[OutcomeCount.model_validate(r) for r in outcome],
+    )
