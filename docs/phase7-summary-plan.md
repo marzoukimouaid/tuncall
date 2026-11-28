@@ -97,7 +97,7 @@ the GPU end to end: the running worker image is older than the comparison code
 
 **Next, in order:**
 1. **Test run: done (2026-11-28, D-72e).** 70 calls, outcome accuracy / macro-F1: LoRA 0.786 / 0.666, zero-shot 0.700 / 0.275 (README `phase7` block).
-2. **Step 4, pipeline and screens: code done (D-33f),** tested with pytest + Vitest, and run locally on the GPU with the serving config on dev-000 (2-min call: card produced, peak 7.3 GB with the desktop, NLP stage 9.1 s). Not yet seen in the dashboard: the images need a rebuild, and the Dockerfile copies README.md before the dependency install, so the rebuild redoes the GPU install (several GB; free disk first).
+2. **Step 4, pipeline and screens: code done (D-33f),** tested with pytest + Vitest, and run locally on the GPU with the serving config on dev-000 (2-min call: card produced, peak 7.3 GB with the desktop, NLP stage 9.1 s). Seen in the dashboard on 2026-11-28 after the image rebuild (D-82b): dev-000 uploaded with `compare_base`, the card shows after the last lyric line, the comparison screen and the outcome bars in analytics work. Left: the same on the owner's recorded call (P-17v2).
 3. Push the branch and open the PRs: #80 first, then this branch.
 
 **Things to know:**
