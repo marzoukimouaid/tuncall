@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { type Call, deleteCall, listCalls, uploadCall } from "./api";
+import Analytics from "./Analytics";
 import CallView from "./CallView";
 import { POLL_MS, StatusBadge } from "./ui";
 
-// Hash routes keep the dashboard a plain static bundle: #/ (list), #/upload, #/calls/<id>.
+// Hash routes keep the dashboard a plain static bundle: #/ (list), #/upload, #/analytics,
+// #/calls/<id>.
 function useRoute(): string {
   const [route, setRoute] = useState(() => location.hash.slice(1) || "/");
   useEffect(() => {
@@ -34,10 +36,21 @@ export default function App() {
           <a href="#/upload" className={navClass(route === "/upload")}>
             Upload
           </a>
+          <a href="#/analytics" className={navClass(route === "/analytics")}>
+            Analytics
+          </a>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {callId ? <CallView id={callId} /> : route === "/upload" ? <Upload /> : <CallList />}
+        {callId ? (
+          <CallView id={callId} />
+        ) : route === "/upload" ? (
+          <Upload />
+        ) : route === "/analytics" ? (
+          <Analytics />
+        ) : (
+          <CallList />
+        )}
       </main>
     </div>
   );

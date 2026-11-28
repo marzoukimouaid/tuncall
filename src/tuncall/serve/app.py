@@ -107,6 +107,10 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
     def calls(conn: Conn) -> list[db.Call]:
         return db.list_calls(conn)
 
+    @app.get("/analytics")
+    def analytics(conn: Conn) -> db.Analytics:
+        return db.analytics(conn)
+
     @app.get("/calls/{call_id}")
     def call(conn: Conn, call_id: uuid.UUID) -> db.Call:
         found = db.get_call(conn, call_id)

@@ -190,3 +190,30 @@ def fail(
         (error, retry, max_attempts, retry, max_attempts, claim.id, claim.attempt),
     ).fetchone()
     return row["status"] if row else None
+
+
+class Count(BaseModel):
+    role: str
+    label: str | None  # None: the turn has no label (NLP off or nothing predicted)
+    n: int
+
+
+class Analytics(BaseModel):
+    """D-60h: turn counts per role across all done calls."""
+
+    calls: int
+    intent: list[Count]
+    sentiment: list[Count]
+
+
+def analytics(conn: psycopg.Connection[Any]) -> Analytics:
+    def by(field: LiteralString) -> list[Count]:
+        rows = conn.execute(
+            f"SELECT s->>'role' AS role, s->>'{field}' AS label, count(*) AS n"
+            " FROM calls, jsonb_array_elements(record->'segments') AS s"
+            " WHERE status = 'done' GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2"
+        )
+        return [Count.model_validate(r) for r in rows]
+
+    row = conn.execute("SELECT count(*) AS n FROM calls WHERE status = 'done'").fetchone()
+    return Analytics(calls=row["n"] if row else 0, intent=by("intent"), sentiment=by("sentiment"))

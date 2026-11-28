@@ -101,3 +101,18 @@ export interface Benchmark {
 }
 
 export const getBenchmark = () => fetch("asr-benchmark.json").then((r) => json<Benchmark>(r));
+
+// D-60h: turn counts per speaker role across done calls
+export interface Count {
+  role: Segment["role"];
+  label: string | null;
+  n: number;
+}
+
+export interface Analytics {
+  calls: number;
+  intent: Count[];
+  sentiment: Count[];
+}
+
+export const getAnalytics = () => fetch("/analytics").then((r) => json<Analytics>(r));
