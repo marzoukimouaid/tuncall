@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { audioUrl, type Call, getCall } from "./api";
+import Compare from "./Compare";
 import Lyrics from "./Lyrics";
 import { Chip, POLL_MS, StatusBadge } from "./ui";
 
@@ -16,7 +17,7 @@ export default function CallView({ id }: { id: string }) {
   const [call, setCall] = useState<Call | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
-  const [view, setView] = useState<"lyrics" | "transcript">("lyrics");
+  const [view, setView] = useState<"lyrics" | "transcript" | "compare">("lyrics");
   const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -101,7 +102,10 @@ export default function CallView({ id }: { id: string }) {
             </span>
           </div>
           <div className="flex gap-1 text-sm" role="tablist">
-            {(["lyrics", "transcript"] as const).map((v) => (
+            {(record.segments.some((s) => s.text_base !== null)
+              ? (["lyrics", "transcript", "compare"] as const)
+              : (["lyrics", "transcript"] as const)
+            ).map((v) => (
               <button
                 key={v}
                 role="tab"
@@ -117,6 +121,8 @@ export default function CallView({ id }: { id: string }) {
           </div>
           {view === "lyrics" ? (
             <Lyrics segments={record.segments} now={now} seek={seek} />
+          ) : view === "compare" ? (
+            <Compare record={record} seek={seek} />
           ) : (
             <ol className="space-y-2">
               {record.segments.map((seg, i) => {

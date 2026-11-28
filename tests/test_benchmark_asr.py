@@ -9,6 +9,7 @@ from benchmark_asr import (
     score_rows,
     summary_table,
     to_run,
+    web_summary,
     write_jsonl,
 )
 
@@ -112,3 +113,19 @@ def test_phase3_config_adds_adapter_models_to_the_baselines() -> None:
         base = phase1.models.get(key) or phase1.models["whisper-large-v3-turbo"]
         assert (ref.id, ref.revision) == (base.id, base.revision)  # same pins, cache reusable
     assert [k for k, r in cfg.models.items() if r.adapter] == ["turbo-lora-r32"]
+
+
+def test_web_summary_names_models_by_their_recorded_version() -> None:
+    cfg = load_config(Path("configs/phase3/benchmark.yaml"), BenchmarkConfig)
+    refs = ["a b c d"] * 2
+    results = {"general": {"turbo-lora-r32": _rows(refs, ["a b x y"] * 2)}}
+    out = web_summary(results, cfg, Path("configs/phase3/benchmark.yaml"), "sha")
+    assert out["models"]["turbo-lora-r32"] == (
+        "openai/whisper-large-v3-turbo@41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+        "+checkpoints/phase3/lora-r32/best"
+    )
+    assert out["models"]["whisper-large-v3-turbo"].endswith(
+        "@41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+    )
+    general = out["test_sets"]["general"]
+    assert general["utterances"] == 2 and general["scores"]["turbo-lora-r32"]["wer"] == 0.5

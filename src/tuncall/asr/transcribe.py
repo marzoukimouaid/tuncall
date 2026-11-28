@@ -1,6 +1,7 @@
 """Batched Whisper inference with HF Transformers (D-22a, D-26)."""
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +31,39 @@ def load(
     processor = WhisperProcessor.from_pretrained(model_id, revision=revision)
     # pyright: ignore below: transformers types `to` and `from_pretrained` loosely
     return model.to(device).eval(), processor  # pyright: ignore[reportArgumentType, reportReturnType]
+
+
+def base_weights(
+    model: WhisperForConditionalGeneration, model_id: str, revision: str
+) -> dict[str, torch.Tensor]:
+    """The base model's value of every weight a merged adapter changed, on the CPU (D-60f).
+
+    Loaded once next to the merged model, so ``swapped`` can run the base model without a
+    second copy in GPU memory and without unmerging (fp16 unmerge drifts on every call).
+    """
+    base = WhisperForConditionalGeneration.from_pretrained(
+        model_id, revision=revision, dtype=model.dtype
+    ).state_dict()
+    merged = model.state_dict()
+    return {k: v for k, v in base.items() if not torch.equal(v, merged[k].cpu())}
+
+
+@contextmanager
+def swapped(
+    model: WhisperForConditionalGeneration, weights: dict[str, torch.Tensor]
+) -> Iterator[None]:
+    """Inside the block ``model`` has ``weights``; its own are restored exactly afterwards."""
+    params = model.state_dict()
+    saved = {k: params[k].to("cpu", copy=True) for k in weights}
+    try:  # restore even if a copy fails halfway
+        with torch.no_grad():
+            for k, v in weights.items():
+                params[k].copy_(v)
+        yield
+    finally:
+        with torch.no_grad():
+            for k, v in saved.items():
+                params[k].copy_(v)
 
 
 @torch.inference_mode()

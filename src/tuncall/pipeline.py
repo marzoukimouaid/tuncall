@@ -11,15 +11,16 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import numpy as np
 import soundfile as sf
 import torch
+from pydantic import model_validator
 
 from tuncall.asr import ModelRef
 from tuncall.asr.cache import target_text
-from tuncall.asr.transcribe import load, transcribe
+from tuncall.asr.transcribe import base_weights, load, swapped, transcribe
 from tuncall.config import StrictModel
 from tuncall.data.lexicon import load_lexicon, transliterate
 from tuncall.data.testsets import REPO_ROOT, SAMPLE_RATE, Segment, decode_segment
@@ -48,6 +49,16 @@ class PipelineConfig(StrictModel):
     num_beams: int = 5
     max_new_tokens: int = 440
     nlp: NlpSettings | None = None  # Phase 5; None leaves the NLP fields empty
+    # D-60f: keep the base weights the adapter changed (~1.5 GB of CPU RAM for the r32 LoRA),
+    # so a call can also be transcribed with base Whisper for the comparison screen
+    # (``process(compare_base=True)``). The fine-tuned pass is unchanged (still merged).
+    compare_base: bool = False
+
+    @model_validator(mode="after")
+    def _base_needs_adapter(self) -> Self:
+        if self.compare_base and self.asr.adapter is None:
+            raise ValueError("compare_base needs an asr.adapter (the base model is the model)")
+        return self
 
 
 @dataclass
@@ -60,11 +71,15 @@ class Models:
     processor: Any
     lexicon: dict[str, str]
     nlp: Mapping[str, Callable[[list[Any]], list[Any]]] = field(default_factory=dict)  # by task
+    base_weights: dict[str, torch.Tensor] | None = None  # D-60f, when cfg.compare_base
+
+    @property
+    def base_asr_version(self) -> str:
+        return self.cfg.asr.model_copy(update={"adapter": None}).version
 
     @property
     def asr_version(self) -> str:
-        ref = self.cfg.asr
-        return f"{ref.id}@{ref.revision}" + (f"+{ref.adapter}" if ref.adapter else "")
+        return self.cfg.asr.version
 
     @property
     def diarization_version(self) -> str:
@@ -85,6 +100,7 @@ def load_models(cfg: PipelineConfig) -> Models:
         processor,
         load_lexicon(REPO_ROOT / cfg.lexicon),
         load_predictors(cfg.nlp.tasks, cfg.nlp.qwen_config, device) if cfg.nlp else {},
+        base_weights(whisper, cfg.asr.id, cfg.asr.revision) if cfg.compare_base else None,
     )
 
 
@@ -112,7 +128,9 @@ def build_record(
     duration_s: float,
     channels: int,
     processing_ms: dict[str, float],
+    base_texts: list[str] | None = None,
 ) -> CallRecord:
+    base = base_texts if base_texts is not None else [None] * len(texts)
     segments = [
         RecordSegment(
             start=round(t.start, 3),
@@ -121,8 +139,9 @@ def build_record(
             text_raw=text,
             text_normalized=normalize_arabic(transliterate(text, models.lexicon)),
             asr_model_version=models.asr_version,
+            text_base=b,
         )
-        for t, text in zip(turns, texts, strict=True)
+        for t, text, b in zip(turns, texts, base, strict=True)
     ]
     return CallRecord(
         call_id=call_id,
@@ -135,6 +154,7 @@ def build_record(
             pipeline_version=f"{version('tuncall')}+{git_commit()}",
             diarization_model_version=models.diarization_version,
             processing_ms_by_stage=processing_ms,
+            base_asr_model_version=models.base_asr_version if base_texts is not None else None,
         ),
     )
 
@@ -183,11 +203,23 @@ def process(
     source: str,
     num_speakers: int | None,
     channels: int = 1,
+    compare_base: bool = False,
 ) -> tuple[CallRecord, Diarization]:
     """16 kHz mono float32 in. Returns the record and the raw diarization (for scoring).
-    ``num_speakers=None`` lets pyannote estimate the count."""
+    ``num_speakers=None`` lets pyannote estimate the count. ``compare_base`` adds each turn's
+    base-model transcript (D-60f); the config must have loaded the base weights."""
+    if compare_base and models.base_weights is None:
+        raise ValueError("compare_base asked for, but the pipeline config has compare_base off")
     diarization, diarize_ms = timed(lambda: diarize(models.diarizer, audio, num_speakers))
     texts, asr_ms = timed(lambda: transcribe_turns(models, audio, diarization.turns))
+    processing_ms = {"diarize": diarize_ms, "asr": asr_ms}
+    base_texts = None
+    if compare_base:
+        assert models.base_weights is not None
+        with swapped(models.whisper, models.base_weights):
+            base_texts, processing_ms["asr_base"] = timed(
+                lambda: transcribe_turns(models, audio, diarization.turns)
+            )
     record = build_record(
         models,
         diarization.turns,
@@ -196,7 +228,8 @@ def process(
         source=source,
         duration_s=len(audio) / SAMPLE_RATE,
         channels=channels,
-        processing_ms={"diarize": diarize_ms, "asr": asr_ms},
+        processing_ms=processing_ms,
+        base_texts=base_texts,
     )
     if models.nlp:
         record, nlp_ms = timed(lambda: annotate(models, record))

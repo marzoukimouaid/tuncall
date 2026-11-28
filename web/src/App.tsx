@@ -49,6 +49,7 @@ const navClass = (active: boolean) =>
 function Upload() {
   const [file, setFile] = useState<File | null>(null);
   const [speakers, setSpeakers] = useState(2);
+  const [compareBase, setCompareBase] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +59,7 @@ function Upload() {
     setBusy(true);
     setError(null);
     try {
-      go(`/calls/${await uploadCall(file, speakers)}`);
+      go(`/calls/${await uploadCall(file, speakers, compareBase)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
@@ -91,6 +92,20 @@ function Upload() {
           onChange={(e) => setSpeakers(Number(e.target.value))}
           className="mt-1 block w-24 rounded border border-slate-300 px-2 py-1"
         />
+      </label>
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={compareBase}
+          onChange={(e) => setCompareBase(e.target.checked)}
+          className="mt-1"
+        />
+        <span className="text-sm">
+          <span className="font-medium">Also transcribe with base Whisper</span>
+          <span className="block text-slate-600">
+            For the comparison view. Roughly doubles the transcription time.
+          </span>
+        </span>
       </label>
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button

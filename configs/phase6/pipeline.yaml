@@ -2,3 +2,4 @@
 base: ../phase5/pipeline.yaml
 nlp:
   qwen_config: configs/phase6/qwen.yaml
+compare_base: true  # D-60f: uploads may ask for a base-Whisper pass (the comparison screen)

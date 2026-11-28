@@ -50,6 +50,13 @@ def test_num_speakers_is_passed_and_validated(client: TestClient) -> None:
     assert upload(client, num_speakers="0").status_code == 422
 
 
+def test_compare_base_is_off_unless_asked(client: TestClient) -> None:
+    plain = upload(client).json()["call_id"]
+    asked = upload(client, compare_base="true").json()["call_id"]
+    assert client.get(f"/calls/{plain}").json()["compare_base"] is False
+    assert client.get(f"/calls/{asked}").json()["compare_base"] is True
+
+
 def test_done_call_returns_its_record(client: TestClient, db_url: str) -> None:
     call_id = upload(client).json()["call_id"]
     with db.connect(db_url) as conn:

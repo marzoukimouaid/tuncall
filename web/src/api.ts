@@ -18,6 +18,7 @@ export interface Segment {
   intent: string | null;
   entities: Entity[];
   sentiment: "positive" | "negative" | null;
+  text_base: string | null; // D-60f: the same turn from base Whisper, when asked for
 }
 
 export interface CallRecord {
@@ -32,6 +33,7 @@ export interface CallRecord {
     diarization_model_version: string;
     processing_ms_by_stage: Record<string, number>;
     nlp_model_versions: Record<string, string>;
+    base_asr_model_version: string | null;
   };
 }
 
@@ -41,6 +43,7 @@ export interface Call {
   status: Status;
   attempts: number;
   num_speakers: number | null;
+  compare_base: boolean;
   error: string | null;
   created_at: string;
   claimed_at: string | null;
@@ -63,10 +66,15 @@ export const getCall = (id: string) => fetch(`/calls/${id}`).then((r) => json<Ca
 
 export const audioUrl = (id: string) => `/calls/${id}/audio`;
 
-export async function uploadCall(file: File, numSpeakers: number): Promise<string> {
+export async function uploadCall(
+  file: File,
+  numSpeakers: number,
+  compareBase: boolean,
+): Promise<string> {
   const form = new FormData();
   form.append("file", file);
   form.append("num_speakers", String(numSpeakers));
+  form.append("compare_base", String(compareBase));
   const res = await fetch("/calls", { method: "POST", body: form });
   return (await json<{ call_id: string }>(res)).call_id;
 }
@@ -75,3 +83,21 @@ export async function deleteCall(id: string): Promise<void> {
   const res = await fetch(`/calls/${id}`, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
 }
+
+// D-60c: test-set scores written by the ASR benchmark (web/public, served next to the app).
+export interface Scores {
+  wer: number;
+  wer_ci_low: number;
+  wer_ci_high: number;
+  cer: number;
+  cer_ci_low: number;
+  cer_ci_high: number;
+}
+
+export interface Benchmark {
+  reproduce: string;
+  models: Record<string, string>; // name -> version as the pipeline records it
+  test_sets: Record<string, { utterances: number; scores: Record<string, Scores> }>;
+}
+
+export const getBenchmark = () => fetch("asr-benchmark.json").then((r) => json<Benchmark>(r));

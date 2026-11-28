@@ -1,0 +1,116 @@
+{
+ "reproduce": "uv run python scripts/benchmark_asr.py --config configs/phase3/benchmark.yaml",
+ "lexicon_sha256": "1c28026495c017abbaebcf83a366f866ff2f4854bb58ed42470f1eb74251ba52",
+ "models": {
+  "whisper-large-v3-turbo": "openai/whisper-large-v3-turbo@41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+  "farukstt": "medyas/FarukSTT@a0898fa42804fc1ad86bbee147479d3e8a5f2270",
+  "turbo-lora-r32": "openai/whisper-large-v3-turbo@41f01f3fe87f28c78e2fbf8b568835947dd65ed9+checkpoints/phase3/lora-r32/best"
+ },
+ "test_sets": {
+  "test-general": {
+   "utterances": 1013,
+   "scores": {
+    "whisper-large-v3-turbo": {
+     "wer": 1.436605821410952,
+     "wer_ci_low": 1.2444267515923566,
+     "wer_ci_high": 1.6506768687463214,
+     "cer": 1.1203694527580124,
+     "cer_ci_low": 0.9253533385833299,
+     "cer_ci_high": 1.3249245674172294,
+     "raw_wer": 1.473803650715343,
+     "looping": 61
+    },
+    "farukstt": {
+     "wer": 0.3719782930439072,
+     "wer_ci_low": 0.3509507557289127,
+     "wer_ci_high": 0.39665871121718377,
+     "cer": 0.13194458208629814,
+     "cer_ci_low": 0.11687153053132435,
+     "cer_ci_high": 0.15511049723756906,
+     "raw_wer": 0.4090774543660582,
+     "looping": 1
+    },
+    "turbo-lora-r32": {
+     "wer": 0.2662062160828811,
+     "wer_ci_low": 0.24849203994858104,
+     "wer_ci_high": 0.28546659867414587,
+     "cer": 0.10282837492319584,
+     "cer_ci_low": 0.08868415102871355,
+     "cer_ci_high": 0.12340939225425976,
+     "raw_wer": 0.38135175135668475,
+     "looping": 1
+    }
+   }
+  },
+  "test-domain": {
+   "utterances": 893,
+   "scores": {
+    "whisper-large-v3-turbo": {
+     "wer": 0.928936170212766,
+     "wer_ci_low": 0.7774973711882229,
+     "wer_ci_high": 1.0956099620092865,
+     "cer": 0.552878456006943,
+     "cer_ci_low": 0.3858555638660351,
+     "cer_ci_high": 0.7345505027133903,
+     "raw_wer": 0.9946808510638298,
+     "looping": 9
+    },
+    "farukstt": {
+     "wer": 0.3825531914893617,
+     "wer_ci_low": 0.3646322378716745,
+     "wer_ci_high": 0.3999576091564222,
+     "cer": 0.11005496549158987,
+     "cer_ci_low": 0.10404141616566466,
+     "cer_ci_high": 0.1163872590108969,
+     "raw_wer": 0.4736170212765957,
+     "looping": 0
+    },
+    "turbo-lora-r32": {
+     "wer": 0.31148936170212765,
+     "wer_ci_low": 0.2935894758822301,
+     "wer_ci_high": 0.32662337662337665,
+     "cer": 0.089060627350498,
+     "cer_ci_low": 0.08285807397751345,
+     "cer_ci_high": 0.09482829954489036,
+     "raw_wer": 0.3274468085106383,
+     "looping": 0
+    }
+   }
+  },
+  "telephone": {
+   "utterances": 1013,
+   "scores": {
+    "whisper-large-v3-turbo": {
+     "wer": 2.025851011346818,
+     "wer_ci_low": 1.7612028885151845,
+     "wer_ci_high": 2.3031019202363368,
+     "cer": 1.6616256714169624,
+     "cer_ci_low": 1.4068126990253786,
+     "cer_ci_high": 1.9379806189434199,
+     "raw_wer": 2.0535767143561916,
+     "looping": 102
+    },
+    "farukstt": {
+     "wer": 0.4077947705969413,
+     "wer_ci_low": 0.39087004295275196,
+     "wer_ci_high": 0.4229308276689324,
+     "cer": 0.14498642300755157,
+     "cer_ci_low": 0.13628537713036581,
+     "cer_ci_high": 0.15350850940723448,
+     "raw_wer": 0.4518006906758757,
+     "looping": 0
+    },
+    "turbo-lora-r32": {
+     "wer": 0.35165268870251604,
+     "wer_ci_low": 0.31900125325363926,
+     "wer_ci_high": 0.3908189779616976,
+     "cer": 0.15695796087447725,
+     "cer_ci_low": 0.12215477996965099,
+     "cer_ci_high": 0.2002679571268597,
+     "raw_wer": 0.45900345337937837,
+     "looping": 3
+    }
+   }
+  }
+ }
+}

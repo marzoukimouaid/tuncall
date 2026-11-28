@@ -13,6 +13,7 @@ const seg = (text: string, extra: Partial<Segment> = {}): Segment => ({
   intent: null,
   entities: [],
   sentiment: null,
+  text_base: null,
   ...extra,
 });
 

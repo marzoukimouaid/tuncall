@@ -30,6 +30,7 @@ class Call(BaseModel):
     status: Status
     attempts: int
     num_speakers: int | None
+    compare_base: bool  # D-60f: also transcribe with base Whisper
     error: str | None
     created_at: datetime
     claimed_at: datetime | None
@@ -47,6 +48,7 @@ class Claim:
     audio_path: str
     num_speakers: int | None
     attempt: int
+    compare_base: bool
 
 
 def connect(url: str) -> psycopg.Connection[dict[str, Any]]:
@@ -82,7 +84,8 @@ def migrate(conn: psycopg.Connection[Any]) -> list[str]:
 
 
 _COLUMNS = (
-    "id, filename, status, attempts, num_speakers, error, created_at, claimed_at, finished_at"
+    "id, filename, status, attempts, num_speakers, compare_base, error, created_at, claimed_at,"
+    " finished_at"
 )
 
 
@@ -92,10 +95,12 @@ def create_call(
     filename: str,
     audio_path: str,
     num_speakers: int | None,
+    compare_base: bool = False,
 ) -> None:
     conn.execute(
-        "INSERT INTO calls (id, filename, audio_path, num_speakers) VALUES (%s, %s, %s, %s)",
-        (call_id, filename, audio_path, num_speakers),
+        "INSERT INTO calls (id, filename, audio_path, num_speakers, compare_base)"
+        " VALUES (%s, %s, %s, %s, %s)",
+        (call_id, filename, audio_path, num_speakers, compare_base),
     )
 
 
@@ -147,13 +152,18 @@ def claim(conn: psycopg.Connection[Any], lease_s: float, max_attempts: int) -> C
             "  WHERE status = 'queued'"
             "   OR (status = 'processing' AND claimed_at < now() - make_interval(secs => %s))"
             "  ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)"
-            " RETURNING id, filename, audio_path, num_speakers, attempts",
+            " RETURNING id, filename, audio_path, num_speakers, attempts, compare_base",
             (lease_s,),
         ).fetchone()
     if row is None:
         return None
     return Claim(
-        row["id"], row["filename"], row["audio_path"], row["num_speakers"], row["attempts"]
+        row["id"],
+        row["filename"],
+        row["audio_path"],
+        row["num_speakers"],
+        row["attempts"],
+        row["compare_base"],
     )
 
 

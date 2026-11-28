@@ -4,7 +4,8 @@ Grown one phase at a time. Phase 4 holds the call info, the diarized and transcr
 segments and run metadata. Speakers are anonymous (``S1``, ``S2``, ...). No ``words[]``:
 times are per turn only (D-23a). Phase 5 (D-55a) adds per segment the intent, entities and
 sentiment, the speaker's role guess, and ``meta.nlp_model_versions``; they stay empty when
-the pipeline runs without NLP models.
+the pipeline runs without NLP models. Phase 7 (D-60f) adds ``text_base``: the turn as the
+base Whisper model writes it, for the comparison screen.
 """
 
 from typing import Literal
@@ -30,6 +31,8 @@ class Segment(StrictModel):
     intent: str | None = None  # SLURP-TN voice-assistant intents (see the model card)
     entities: list[Entity] = Field(default_factory=list)
     sentiment: Literal["positive", "negative"] | None = None
+    # Phase 7 (D-60f): the same turn from the base model, adapter off, for the comparison screen
+    text_base: str | None = None
 
 
 class Meta(StrictModel):
@@ -38,6 +41,7 @@ class Meta(StrictModel):
     processing_ms_by_stage: dict[str, float]  # wall-clock milliseconds
     # task -> model id + revision + fine-tuned path
     nlp_model_versions: dict[str, str] = Field(default_factory=dict)
+    base_asr_model_version: str | None = None  # set when text_base is (D-60f)
 
 
 class CallRecord(StrictModel):

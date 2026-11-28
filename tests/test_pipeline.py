@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 from tuncall.asr import ModelRef
 from tuncall.diarize import Span, relabel
@@ -35,6 +36,35 @@ def test_build_record_fills_phase4_fields() -> None:
     assert record.segments[0].text_normalized == "عسلامه سيو"
     assert record.segments[0].asr_model_version == "openai/whisper-large-v3-turbo@abc"
     assert record.meta.diarization_model_version.endswith("@def")
+
+
+def test_build_record_keeps_the_base_transcript_when_compared() -> None:
+    cfg = PipelineConfig(
+        asr=ModelRef(id="openai/whisper-large-v3-turbo", revision="abc", adapter=Path("lora")),
+        diarization_revision="def",
+        compare_base=True,
+    )
+    models = Models(cfg, diarizer=None, whisper=None, processor=None, lexicon={})
+    kw: dict[str, Any] = dict(
+        call_id="c", source="c.wav", duration_s=1.0, channels=1, processing_ms={}
+    )
+    record = build_record(models, [Span(0.0, 1.0, "S1")], ["إي"], base_texts=["اي"], **kw)
+    assert record.segments[0].text_base == "اي"
+    assert record.meta.base_asr_model_version == "openai/whisper-large-v3-turbo@abc"
+    plain = build_record(models, [Span(0.0, 1.0, "S1")], ["إي"], **kw)
+    assert plain.segments[0].text_base is None and plain.meta.base_asr_model_version is None
+
+
+def test_compare_base_needs_an_adapter() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="adapter"):
+        PipelineConfig(
+            asr=ModelRef(id="m", revision="r", adapter=None),
+            diarization_revision="d",
+            compare_base=True,
+        )
 
 
 def test_annotate_fills_phase5_fields() -> None:
