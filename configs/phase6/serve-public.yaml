@@ -1,0 +1,4 @@
+# D-60n: the Compose default. Read-only (D-60m): sample calls, no uploads or deletes.
+# To upload, set SERVE_CONFIG=configs/phase6/serve.yaml in .env.
+base: serve.yaml
+read_only: true

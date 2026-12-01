@@ -25,6 +25,8 @@ class ServeConfig(StrictModel):
     lease_s: float = 900  # D-55d: about 3x the expected time for a 30-minute call
     max_attempts: int = 2  # D-55d
     web_dir: Path = Path("web/dist")  # the built dashboard, served at / when present
+    # D-60m: the public site shows sample calls only (no model hosted): no uploads or deletes
+    read_only: bool = False
     # Host headers the API answers (blocks DNS rebinding from web pages); Phase 8 adds its
     # public name together with auth (D-54a).
     allowed_hosts: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1"])
