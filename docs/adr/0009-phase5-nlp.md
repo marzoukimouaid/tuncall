@@ -61,7 +61,6 @@ The owner has no budget for paid APIs and prefers low-hassle options.
 - Free-tier models can be retired. Cached replies keep the numbers reproducible, but not
   re-runnable against the same model.
 - Phase 7 inherits summaries, together with the LLM-as-judge question (D-72).
-- Plan for the implementing session: `docs/phase5-plan.md`.
 
 ## Amendments
 
