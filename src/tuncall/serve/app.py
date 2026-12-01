@@ -57,6 +57,8 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
 
     @app.middleware("http")
     async def upload_size(request: Request, call_next):
+        if cfg.read_only and request.method in ("POST", "DELETE"):
+            return JSONResponse({"detail": "this site is read-only"}, status_code=403)
         # Starlette spools the whole body to disk before the handler runs: refuse early.
         if request.method == "POST" and request.url.path == "/calls":
             length = request.headers.get("content-length")
@@ -102,6 +104,10 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
             path.unlink(missing_ok=True)
             raise
         return Created(call_id=call_id)
+
+    @app.get("/config")
+    def config() -> dict[str, bool]:
+        return {"read_only": cfg.read_only}
 
     @app.get("/calls")
     def calls(conn: Conn) -> list[db.Call]:

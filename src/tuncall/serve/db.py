@@ -19,6 +19,19 @@ from pydantic import BaseModel
 from tuncall.record import CallRecord
 
 Status = Literal["queued", "processing", "done", "failed"]
+
+
+class Turn(BaseModel):
+    """A segment without its text: what the call list filters and draws (D-60n)."""
+
+    speaker: str
+    role: str = "unknown"  # defaults as in record.Segment, for records older than Phase 5
+    start: float
+    end: float
+    intent: str | None = None
+    sentiment: str | None = None
+
+
 _MIGRATION_LOCK = 7_246_001  # arbitrary advisory-lock key for migrations
 
 
@@ -36,6 +49,12 @@ class Call(BaseModel):
     claimed_at: datetime | None
     finished_at: datetime | None
     record: CallRecord | None = None
+    # list view only (the record itself is left out there): what a row needs to be scanned
+    duration_s: float | None = None
+    outcome: str | None = None
+    reason: str | None = None
+    excerpt: str | None = None  # D-60n: the first turn's text, cut short
+    turns: list[Turn] | None = None
 
 
 @dataclass(frozen=True)
@@ -105,7 +124,16 @@ def create_call(
 
 
 def list_calls(conn: psycopg.Connection[Any], limit: int = 200) -> list[Call]:
-    rows = conn.execute(f"SELECT {_COLUMNS} FROM calls ORDER BY created_at DESC LIMIT %s", (limit,))
+    rows = conn.execute(
+        f"SELECT {_COLUMNS}, (record->>'duration_s')::float AS duration_s,"
+        " record->'summary'->>'outcome' AS outcome, record->'summary'->>'reason' AS reason,"
+        " left(record->'segments'->0->>'text_raw', 140) AS excerpt,"
+        " (SELECT jsonb_agg(s - 'text_raw' - 'text_normalized' - 'text_base' - 'entities'"
+        "   - 'asr_model_version' ORDER BY i)"
+        "  FROM jsonb_array_elements(record->'segments') WITH ORDINALITY AS t(s, i)) AS turns"
+        " FROM calls ORDER BY created_at DESC LIMIT %s",
+        (limit,),
+    )
     return [Call.model_validate(r) for r in rows]
 
 

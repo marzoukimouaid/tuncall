@@ -25,9 +25,11 @@ export default function Compare({
   }, []);
 
   const segments = record.segments.filter((s) => s.text_base !== null);
+  const diffs = segments.map((seg) => wordDiff(seg.text_base ?? "", seg.text_raw));
+  const differ = diffs.filter((d) => d.changes > 0).length;
   return (
     <section className="space-y-4">
-      {error && <p className="text-sm text-red-700">Test-set scores unavailable: {error}</p>}
+      {error && <p className="text-sm text-bad">Test-set scores unavailable: {error}</p>}
       {bench && (
         <Bars
           bench={bench}
@@ -35,25 +37,37 @@ export default function Compare({
           tuned={segments[0]?.asr_model_version}
         />
       )}
-      <div className="grid grid-cols-2 gap-x-4 text-sm font-medium text-slate-600">
+      <p className="text-sm text-ink-soft">
+        The two models differ on <b className="font-medium text-ink">{differ}</b> of{" "}
+        {segments.length} turns. <del className="text-bad decoration-2">Struck through</del>: only the
+        base model wrote it. <ins className="text-good decoration-2 underline-offset-4">Underlined</ins>:
+        only the fine-tuned model wrote it. <Times n={12} />: the same words repeated in a row,
+        shown once. Spelling variants the scorer ignores don't count as differences.
+      </p>
+      <div className="label grid grid-cols-2 gap-x-4">
         <span>Base Whisper large-v3-turbo</span>
         <span>Fine-tuned for Tunisian Darija</span>
       </div>
       <ol className="space-y-2">
         {segments.map((seg, i) => {
-          const { a, b } = wordDiff(seg.text_base ?? "", seg.text_raw);
+          const { a, b, changes } = diffs[i];
           return (
-            <li key={i} className="rounded-lg bg-white p-3 shadow-sm">
-              <button
-                onClick={() => seek(seg.start)}
-                className="mb-1 font-mono text-xs text-blue-700 hover:underline"
-                aria-label={`Play from ${time(seg.start)}`}
-              >
-                ▶ {time(seg.start)} {seg.speaker}
-              </button>
+            <li key={i} className="card p-3.5">
+              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs">
+                <button
+                  onClick={() => seek(seg.start)}
+                  className="text-ink-soft hover:text-ink"
+                  aria-label={`Play from ${time(seg.start)}, ${seg.speaker}`}
+                >
+                  ▶ {time(seg.start)} {seg.speaker}
+                </button>
+                <span className={changes ? "text-ink" : "text-stone"}>
+                  {changes ? `${changes} ${changes === 1 ? "word differs" : "words differ"}` : "Same text"}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-x-4">
-                <Words words={a} changed="bg-red-100 text-red-900" />
-                <Words words={b} changed="bg-green-100 text-green-900" />
+                <Words words={a} side="base" />
+                <Words words={b} side="tuned" />
               </div>
             </li>
           );
@@ -63,16 +77,49 @@ export default function Compare({
   );
 }
 
-function Words({ words, changed }: { words: Word[]; changed: string }) {
+const Times = ({ n }: { n: number }) => (
+  <span
+    dir="ltr"
+    className="rounded border border-rule-strong px-1 font-mono text-[11px] text-ink-soft"
+    title={`Repeated ${n} times in a row`}
+  >
+    ×{n}
+  </span>
+);
+
+/** Text only one side has is struck through (base) or underlined (fine-tuned), so the
+ * difference reads without colour; <del>/<ins> tell screen readers too. */
+function Words({ words, side }: { words: Word[]; side: "base" | "tuned" }) {
   return (
     // D-10: Arabic script, right-to-left
     <p dir="rtl" lang="ar" className="text-lg leading-relaxed">
-      {words.map((w, i) => (
-        <span key={i}>
-          {i > 0 && " "}
-          <span className={w.same ? "" : `rounded px-0.5 ${changed}`}>{w.word}</span>
-        </span>
-      ))}
+      {words.map((w, i) => {
+        const text = (
+          <>
+            {w.word}
+            {w.times > 1 && (
+              <>
+                {" "}
+                <Times n={w.times} />
+              </>
+            )}
+          </>
+        );
+        return (
+          <span key={i}>
+            {i > 0 && " "}
+            {w.same ? (
+              text
+            ) : side === "base" ? (
+              <del className="rounded bg-bad/15 px-0.5 text-bad decoration-2">{text}</del>
+            ) : (
+              <ins className="rounded bg-good/15 px-0.5 text-good underline decoration-2 underline-offset-[6px]">
+                {text}
+              </ins>
+            )}
+          </span>
+        );
+      })}
     </p>
   );
 }
@@ -89,35 +136,35 @@ function Bars({
   const name = (version: string | null | undefined) =>
     Object.entries(bench.models).find(([, v]) => v === version)?.[0];
   const rows = [
-    { label: "Base", model: name(base), bar: "bg-slate-400" },
-    { label: "Fine-tuned", model: name(tuned), bar: "bg-blue-700" },
+    { label: "Base", model: name(base), bar: "bg-stone" },
+    { label: "Fine-tuned", model: name(tuned), bar: "bg-s1" },
   ];
   if (rows.some((r) => !r.model)) {
-    return <p className="text-sm text-slate-600">No test-set scores for these model versions.</p>;
+    return <p className="text-sm text-ink-soft">No test-set scores for these model versions.</p>;
   }
   const sets = Object.entries(bench.test_sets);
   const max = Math.max(...sets.flatMap(([, s]) => rows.map((r) => s.scores[r.model!].wer)), 1e-9);
   return (
-    <div className="space-y-3 rounded-lg bg-white p-4 shadow-sm">
-      <h2 className="font-semibold">Word error rate on the frozen test sets</h2>
+    <div className="card space-y-4">
+      <h2 className="label">Word error rate on the frozen test sets</h2>
       <div className="grid gap-4 sm:grid-cols-3">
         {sets.map(([set, s]) => (
           <div key={set} className="space-y-1.5">
             <p className="text-sm font-medium">
               {setLabel(set)}{" "}
-              <span className="font-normal text-slate-500">({s.utterances} utterances)</span>
+              <span className="font-normal text-stone">({s.utterances} utterances)</span>
             </p>
             {rows.map((r) => {
               const sc = s.scores[r.model!];
               return (
                 <div key={r.label} className="text-xs">
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex flex-wrap justify-between gap-x-2 text-ink-soft">
                     <span>{r.label}</span>
-                    <span title={`95% CI ${pct(sc.wer_ci_low)}–${pct(sc.wer_ci_high)}`}>
+                    <span className="font-mono whitespace-nowrap tabular-nums" title={`95% CI ${pct(sc.wer_ci_low)}–${pct(sc.wer_ci_high)}`}>
                       WER {pct(sc.wer)} · CER {pct(sc.cer)}
                     </span>
                   </div>
-                  <div className="h-2 rounded bg-slate-100">
+                  <div className="h-2 rounded bg-sunk">
                     <div
                       className={`h-2 rounded ${r.bar}`}
                       style={{ width: `${(100 * sc.wer) / max}%` }}
@@ -129,7 +176,7 @@ function Bars({
           </div>
         ))}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-stone">
         Lower is better; hover a score for its 95% confidence interval. WER above 100% means the
         model added words (often a decoding loop). The test sets are never used for training or
         tuning.
