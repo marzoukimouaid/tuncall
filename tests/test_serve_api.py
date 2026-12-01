@@ -168,3 +168,49 @@ def test_analytics_counts_calls_by_summary_outcome(client: TestClient, db_url: s
             db.complete(conn, claim, record)
     got = client.get("/analytics").json()
     assert got["outcome"] == [{"label": "escalated", "n": 1}, {"label": None, "n": 1}]
+
+
+def test_list_shows_duration_and_summary(client: TestClient, db_url: str) -> None:
+    card = Summary(reason="No line.", actions="Opened a ticket.", outcome="escalated", follow_up="")
+    upload(client)
+    with db.connect(db_url) as conn:
+        claim = db.claim(conn, 60, 2)
+        assert claim is not None
+        db.complete(conn, claim, fixed_record().model_copy(update={"summary": card}))
+    upload(client)  # still queued: no record yet
+    queued, done = client.get("/calls").json()
+    assert (done["duration_s"], done["outcome"], done["reason"]) == (3.0, "escalated", "No line.")
+    assert (queued["duration_s"], queued["outcome"], queued["reason"]) == (None, None, None)
+    assert done["record"] is None  # the list stays light
+    assert done["excerpt"] == fixed_record().segments[0].text_raw
+    seg = fixed_record().segments[0]
+    assert done["turns"] == [
+        {
+            "speaker": seg.speaker,
+            "role": seg.role,
+            "start": seg.start,
+            "end": seg.end,
+            "intent": seg.intent,
+            "sentiment": seg.sentiment,
+        }
+    ]
+    assert (queued["excerpt"], queued["turns"]) == (None, None)
+
+
+def test_read_only_refuses_uploads_and_deletes(db_url: str, tmp_path: Path) -> None:
+    cfg = ServeConfig(
+        storage_dir=tmp_path / "uploads",
+        web_dir=tmp_path / "web",
+        allowed_hosts=["testserver"],
+        read_only=True,
+    )
+    with TestClient(create_app(cfg, db_url)) as c:
+        assert c.get("/config").json() == {"read_only": True}
+        assert upload(c).status_code == 403
+        assert c.delete(f"/calls/{uuid.uuid4()}").status_code == 403
+        assert c.get("/calls").json() == []
+        assert not list((tmp_path / "uploads").iterdir())
+
+
+def test_config_is_writable_by_default(client: TestClient) -> None:
+    assert client.get("/config").json() == {"read_only": False}

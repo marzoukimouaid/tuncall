@@ -58,7 +58,15 @@ export interface Call {
   claimed_at: string | null;
   finished_at: string | null;
   record: CallRecord | null;
+  // list only (GET /calls leaves the record out)
+  duration_s?: number | null;
+  outcome?: Summary["outcome"] | null;
+  reason?: string | null;
+  excerpt?: string | null; // D-60n: the first turn's text, cut short
+  turns?: Turn[] | null; // D-60n: the segments without their text
 }
+
+export type Turn = Pick<Segment, "speaker" | "role" | "start" | "end" | "intent" | "sentiment">;
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -68,6 +76,12 @@ async function json<T>(res: Response): Promise<T> {
   }
   return res.json() as Promise<T>;
 }
+
+// D-60m: the public site is read-only (sample calls, no uploads or deletes)
+export const getReadOnly = () =>
+  fetch("/config")
+    .then((r) => json<{ read_only: boolean }>(r))
+    .then((c) => c.read_only);
 
 export const listCalls = () => fetch("/calls").then((r) => json<Call[]>(r));
 

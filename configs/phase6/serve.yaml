@@ -8,3 +8,4 @@ poll_interval_s: 2.0
 lease_s: 900  # D-55d: ~3x the expected time for a 30-minute call; revisit after the benchmark
 max_attempts: 2  # D-55d
 web_dir: web/dist
+read_only: false  # D-60m: true on the public samples-only site

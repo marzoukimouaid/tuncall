@@ -21,3 +21,15 @@ export function byRole(counts: Count[]): Group[] {
   }
   return [...groups.values()].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
 }
+
+/** Whole percents that add up to exactly 100 (largest remainder), so a list never shows 101%. */
+export function percents(ns: number[]): number[] {
+  const total = ns.reduce((a, b) => a + b, 0);
+  if (!total) return ns.map(() => 0);
+  const raw = ns.map((n) => (100 * n) / total);
+  const out = raw.map(Math.floor);
+  let left = 100 - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => [r - out[i], i]).sort((x, y) => y[0] - x[0]);
+  for (const [, i] of order) if (left-- > 0) out[i]++;
+  return out;
+}

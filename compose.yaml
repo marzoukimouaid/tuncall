@@ -18,17 +18,18 @@ services:
       test: ["CMD", "pg_isready", "-U", "tuncall"]
       interval: 5s
       retries: 10
-    restart: unless-stopped
+    restart: "no"
 
   api:
     image: ghcr.io/marzoukimouaid/tuncall-api:${TAG:-latest}
     build: {context: ., target: api, args: {GIT_COMMIT: "${GIT_COMMIT:-unknown}"}}
     environment:
       DATABASE_URL: *database-url
+      SERVE_CONFIG: ${SERVE_CONFIG:-configs/phase6/serve-public.yaml}  # D-60n: read-only
     ports: ["127.0.0.1:${API_PORT:-8080}:8000"]
     volumes: [audio:/app/data/uploads]
     depends_on: {db: {condition: service_healthy}}
-    restart: unless-stopped
+    restart: "no"
 
   worker:
     image: ghcr.io/marzoukimouaid/tuncall-worker:${TAG:-latest}
@@ -47,7 +48,7 @@ services:
       resources:
         reservations:
           devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   pgdata:

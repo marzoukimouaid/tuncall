@@ -1,1 +1,229 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/caveat/700.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+
+/* D-60i: dark-first "studio"; light when the system is light or the toggle says so. */
+:root {
+  --bg: #121110;
+  --raised: #1a1917;
+  --sunk: #0e0d0c;
+  --rule: #2a2826;
+  --rule-strong: #3b3936;
+  --dot: #2c2a27;
+  --ink: #ece8e1;
+  --ink-soft: #a39f97;
+  --stone: #8c8982;
+  --s1: #818cf8; /* speaker 1: the owner's periwinkle */
+  --s1-wash: rgb(129 140 248 / 0.22);
+  --s2: #e9b04a; /* speaker 2: TunCall's saffron */
+  --s2-wash: rgb(233 176 74 / 0.2);
+  --good: #4ade9a;
+  --bad: #f87171;
+  --warn: #e9b04a;
+  --btn: #ece8e1;
+  --btn-ink: #121110;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f1ec;
+    --raised: #fbfaf7;
+    --sunk: #ece8e1;
+    --rule: #dcd7ce;
+    --rule-strong: #c9c4ba;
+    --dot: #e2ddd4;
+    --ink: #141413;
+    --ink-soft: #5e5c57;
+    --stone: #6f6c66;
+    --s1: #4f46e5;
+    --s1-wash: rgb(99 102 241 / 0.14);
+    --s2: #a86f0c;
+    --s2-wash: rgb(201 138 20 / 0.16);
+    --good: #1f9d63;
+    --bad: #c2410c;
+    --warn: #a86f0c;
+    --btn: #141413;
+    --btn-ink: #f4f1ec;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f4f1ec;
+  --raised: #fbfaf7;
+  --sunk: #ece8e1;
+  --rule: #dcd7ce;
+  --rule-strong: #c9c4ba;
+  --dot: #e2ddd4;
+  --ink: #141413;
+  --ink-soft: #5e5c57;
+  --stone: #6f6c66;
+  --s1: #4f46e5;
+  --s1-wash: rgb(99 102 241 / 0.14);
+  --s2: #a86f0c;
+  --s2-wash: rgb(201 138 20 / 0.16);
+  --good: #1f9d63;
+  --bad: #c2410c;
+  --warn: #a86f0c;
+  --btn: #141413;
+  --btn-ink: #f4f1ec;
+  color-scheme: light;
+}
+
+/* The player is a dark screen in both themes (audio-software feel). */
+.screen {
+  --bg: #1c1b1a;
+  --raised: #252422;
+  --sunk: #151413;
+  --rule: #34322f;
+  --rule-strong: #3f3d39;
+  --ink: #f4f1ec;
+  --ink-soft: #a8a49c;
+  --stone: #8f8b84;
+  --s1: #818cf8;
+  --s1-wash: rgb(129 140 248 / 0.25);
+  --s2: #e9b04a;
+  --s2-wash: rgb(233 176 74 / 0.22);
+  --good: #4ade9a;
+  --bad: #f87171;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-sunk: var(--sunk);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-stone: var(--stone);
+  --color-s1: var(--s1);
+  --color-s1-wash: var(--s1-wash);
+  --color-s2: var(--s2);
+  --color-s2-wash: var(--s2-wash);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+  --font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* D-10: transcripts are Arabic script */
+  [lang="ar"] {
+    font-family: var(--font-ar);
+  }
+  :focus-visible {
+    outline: 2px solid var(--s1);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .label {
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--stone);
+  }
+  .note {
+    font: 700 24px/1.05 var(--font-hand);
+    color: var(--s1);
+  }
+  .card {
+    background: var(--raised);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 18px;
+    min-width: 0;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    transition: background-color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--sunk);
+  }
+  .btn-primary {
+    background: var(--btn);
+    color: var(--btn-ink);
+    border-color: var(--btn);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--btn);
+    opacity: 0.88;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .field {
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 7px 10px;
+    color: var(--ink);
+  }
+  .dot-grid {
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+}
+
+/* Landing hero text: a short rise after the signal line starts drawing. */
+.reveal > * {
+  animation: rise 0.7s cubic-bezier(0.6, 0.1, 0.3, 1) both;
+}
+.reveal > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.reveal > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.reveal > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
