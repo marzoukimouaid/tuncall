@@ -73,6 +73,7 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
         conn: Conn,
         file: Annotated[UploadFile, File()],
         num_speakers: Annotated[int | None, Form(ge=1, le=10)] = None,
+        compare_base: Annotated[bool, Form()] = False,  # D-60f
     ) -> Created:
         call_id = uuid.uuid4()
         name = file.filename or "upload"
@@ -89,7 +90,14 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
                     out.write(chunk)
             if size == 0:
                 raise HTTPException(400, "empty file")
-            db.create_call(conn, call_id, name, str(path), num_speakers or cfg.default_num_speakers)
+            db.create_call(
+                conn,
+                call_id,
+                name,
+                str(path),
+                num_speakers or cfg.default_num_speakers,
+                compare_base,
+            )
         except BaseException:
             path.unlink(missing_ok=True)
             raise
@@ -98,6 +106,10 @@ def create_app(cfg: ServeConfig, database_url: str) -> FastAPI:
     @app.get("/calls")
     def calls(conn: Conn) -> list[db.Call]:
         return db.list_calls(conn)
+
+    @app.get("/analytics")
+    def analytics(conn: Conn) -> db.Analytics:
+        return db.analytics(conn)
 
     @app.get("/calls/{call_id}")
     def call(conn: Conn, call_id: uuid.UUID) -> db.Call:

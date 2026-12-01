@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from serve_fixtures import fixed_record
+from tuncall.record import Summary
 from tuncall.serve import ServeConfig, db
 from tuncall.serve.app import create_app
 
@@ -48,6 +49,13 @@ def test_num_speakers_is_passed_and_validated(client: TestClient) -> None:
     call_id = upload(client, num_speakers="3").json()["call_id"]
     assert client.get(f"/calls/{call_id}").json()["num_speakers"] == 3
     assert upload(client, num_speakers="0").status_code == 422
+
+
+def test_compare_base_is_off_unless_asked(client: TestClient) -> None:
+    plain = upload(client).json()["call_id"]
+    asked = upload(client, compare_base="true").json()["call_id"]
+    assert client.get(f"/calls/{plain}").json()["compare_base"] is False
+    assert client.get(f"/calls/{asked}").json()["compare_base"] is True
 
 
 def test_done_call_returns_its_record(client: TestClient, db_url: str) -> None:
@@ -117,3 +125,46 @@ def test_serves_the_dashboard(db_url: str, tmp_path: Path) -> None:
 def test_api_never_imports_torch() -> None:
     code = "import sys, tuncall.serve.app; assert 'torch' not in sys.modules, 'torch imported'"
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_analytics_counts_turns_of_done_calls_by_role(client: TestClient, db_url: str) -> None:
+    record = fixed_record()
+    first = record.segments[0]
+    record.segments += [
+        first.model_copy(update={"role": "customer", "intent": "query", "sentiment": "negative"}),
+        first.model_copy(update={"role": "customer", "intent": None, "sentiment": None}),
+    ]
+    done = upload(client).json()["call_id"]
+    upload(client)  # still queued: not counted
+    with db.connect(db_url) as conn:
+        claim = db.claim(conn, 60, 2)
+        assert claim is not None and str(claim.id) == done
+        db.complete(conn, claim, record)
+    got = client.get("/analytics").json()
+    assert got["calls"] == 1
+
+    def key(c: dict) -> tuple[str, str]:
+        return c["role"], str(c["label"])
+
+    assert sorted(got["intent"], key=key) == [
+        {"role": "agent", "label": "greet", "n": 1},
+        {"role": "customer", "label": None, "n": 1},
+        {"role": "customer", "label": "query", "n": 1},
+    ]
+    assert sorted(got["sentiment"], key=key) == [
+        {"role": "agent", "label": "positive", "n": 1},
+        {"role": "customer", "label": None, "n": 1},
+        {"role": "customer", "label": "negative", "n": 1},
+    ]
+
+
+def test_analytics_counts_calls_by_summary_outcome(client: TestClient, db_url: str) -> None:
+    card = Summary(reason="No line.", actions="Opened a ticket.", outcome="escalated", follow_up="")
+    for record in (fixed_record().model_copy(update={"summary": card}), fixed_record()):
+        upload(client)
+        with db.connect(db_url) as conn:
+            claim = db.claim(conn, 60, 2)
+            assert claim is not None
+            db.complete(conn, claim, record)
+    got = client.get("/analytics").json()
+    assert got["outcome"] == [{"label": "escalated", "n": 1}, {"label": None, "n": 1}]

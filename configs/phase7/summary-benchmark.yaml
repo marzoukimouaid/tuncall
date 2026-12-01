@@ -1,0 +1,8 @@
+# Phase 7 summary benchmark (D-33b, D-72a, D-72b), read by scripts/benchmark_summary.py.
+qwen_config: configs/phase7/qwen-summary.yaml
+adapter: checkpoints/phase7/qwen/summary/final
+judge_dir: outputs/phase7/claude  # judge work lists; Sonnet helpers write the replies (D-31c)
+judge_model: claude-sonnet-5-5
+calibration: docs/data/summary-calibration.tsv  # 30 validation cards the owner answers
+agreement: 0.8  # judge vs owner per question, fixed before any rating (D-72b)
+seed: 0

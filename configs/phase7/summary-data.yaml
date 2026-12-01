@@ -1,0 +1,8 @@
+# Phase 7 reference summaries (D-33b, D-33c), read by scripts/make_summaries.py. The script
+# writes the work list to cache_dir and reads the replies written there by Sonnet helpers in a
+# Claude Code session (the D-31c flow).
+model: claude-sonnet-5-5
+cache_dir: outputs/phase7/claude
+calls: configs/data/synthetic-calls.yaml
+seed: 0
+spot_check: 20  # train references the owner checks

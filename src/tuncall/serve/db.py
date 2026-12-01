@@ -30,6 +30,7 @@ class Call(BaseModel):
     status: Status
     attempts: int
     num_speakers: int | None
+    compare_base: bool  # D-60f: also transcribe with base Whisper
     error: str | None
     created_at: datetime
     claimed_at: datetime | None
@@ -47,6 +48,7 @@ class Claim:
     audio_path: str
     num_speakers: int | None
     attempt: int
+    compare_base: bool
 
 
 def connect(url: str) -> psycopg.Connection[dict[str, Any]]:
@@ -82,7 +84,8 @@ def migrate(conn: psycopg.Connection[Any]) -> list[str]:
 
 
 _COLUMNS = (
-    "id, filename, status, attempts, num_speakers, error, created_at, claimed_at, finished_at"
+    "id, filename, status, attempts, num_speakers, compare_base, error, created_at, claimed_at,"
+    " finished_at"
 )
 
 
@@ -92,10 +95,12 @@ def create_call(
     filename: str,
     audio_path: str,
     num_speakers: int | None,
+    compare_base: bool = False,
 ) -> None:
     conn.execute(
-        "INSERT INTO calls (id, filename, audio_path, num_speakers) VALUES (%s, %s, %s, %s)",
-        (call_id, filename, audio_path, num_speakers),
+        "INSERT INTO calls (id, filename, audio_path, num_speakers, compare_base)"
+        " VALUES (%s, %s, %s, %s, %s)",
+        (call_id, filename, audio_path, num_speakers, compare_base),
     )
 
 
@@ -147,13 +152,18 @@ def claim(conn: psycopg.Connection[Any], lease_s: float, max_attempts: int) -> C
             "  WHERE status = 'queued'"
             "   OR (status = 'processing' AND claimed_at < now() - make_interval(secs => %s))"
             "  ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)"
-            " RETURNING id, filename, audio_path, num_speakers, attempts",
+            " RETURNING id, filename, audio_path, num_speakers, attempts, compare_base",
             (lease_s,),
         ).fetchone()
     if row is None:
         return None
     return Claim(
-        row["id"], row["filename"], row["audio_path"], row["num_speakers"], row["attempts"]
+        row["id"],
+        row["filename"],
+        row["audio_path"],
+        row["num_speakers"],
+        row["attempts"],
+        row["compare_base"],
     )
 
 
@@ -180,3 +190,45 @@ def fail(
         (error, retry, max_attempts, retry, max_attempts, claim.id, claim.attempt),
     ).fetchone()
     return row["status"] if row else None
+
+
+class Count(BaseModel):
+    role: str
+    label: str | None  # None: the turn has no label (NLP off or nothing predicted)
+    n: int
+
+
+class OutcomeCount(BaseModel):
+    label: str | None  # None: the call has no summary (no model, or an invalid card)
+    n: int
+
+
+class Analytics(BaseModel):
+    """D-60h: turn counts per role across all done calls; Phase 7: calls per outcome."""
+
+    calls: int
+    intent: list[Count]
+    sentiment: list[Count]
+    outcome: list[OutcomeCount]
+
+
+def analytics(conn: psycopg.Connection[Any]) -> Analytics:
+    def by(field: LiteralString) -> list[Count]:
+        rows = conn.execute(
+            f"SELECT s->>'role' AS role, s->>'{field}' AS label, count(*) AS n"
+            " FROM calls, jsonb_array_elements(record->'segments') AS s"
+            " WHERE status = 'done' GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2"
+        )
+        return [Count.model_validate(r) for r in rows]
+
+    outcome = conn.execute(
+        "SELECT record->'summary'->>'outcome' AS label, count(*) AS n"
+        " FROM calls WHERE status = 'done' GROUP BY 1 ORDER BY 2 DESC, 1"
+    )
+    row = conn.execute("SELECT count(*) AS n FROM calls WHERE status = 'done'").fetchone()
+    return Analytics(
+        calls=row["n"] if row else 0,
+        intent=by("intent"),
+        sentiment=by("sentiment"),
+        outcome=[OutcomeCount.model_validate(r) for r in outcome],
+    )

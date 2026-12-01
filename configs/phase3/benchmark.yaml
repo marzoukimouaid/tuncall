@@ -3,6 +3,7 @@
 base: ../phase1/base.yaml
 experiment: phase3-asr
 readme_block: phase3
+web_json: web/public/asr-benchmark.json  # D-60c: bars on the comparison screen
 models:
   whisper-large-v3-turbo:
     id: openai/whisper-large-v3-turbo

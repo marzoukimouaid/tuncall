@@ -18,7 +18,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingA
 from tuncall.asr.train import IntervalsFromConfig, LoraSettings, ModelRef, TrackerCallback
 from tuncall.config import StrictModel
 from tuncall.nlp.data import call_turns, dumps
-from tuncall.nlp.tasks import DataRef, Example
+from tuncall.nlp.tasks import SUMMARY, DataRef, Example
 from tuncall.tracking import Tracker
 
 INSTRUCTIONS = {
@@ -40,9 +40,24 @@ INSTRUCTIONS = {
         "of order. Say which speaker is the agent and which is the customer.\nRoles: {labels}\n"
         'Reply with JSON only: {{"S1": "<role>", "S2": "<role>"}}'
     ),
+    SUMMARY: (  # D-33b; the outcome rules are the references' (D-33d)
+        "Summarize this Tunisian Darija customer-support call (Arabic script; each line starts "
+        "with the speaker's role) as an English card.\n"
+        "reason: why the customer called, one sentence. actions: what the agent did, one or "
+        'two sentences. follow_up: what happens next, one sentence, or "" if nothing.\n'
+        "outcome, one of {labels}: resolved = the request is done or granted and nothing waits "
+        "on anyone's decision (a delivery or replacement that only has to arrive counts); "
+        "escalated = handed to someone who still has to decide or act (another team, a "
+        "technician, a supervisor, another bank, the courier, a dispute or claim); unresolved = "
+        "anything else (refused, an outage with no hand-off, the customer must do it "
+        "elsewhere, no answer).\nUse only what is said; names, numbers and amounts in Latin "
+        "letters.\n"
+        'Reply with JSON only: {{"reason": "...", "actions": "...", "outcome": "<outcome>", '
+        '"follow_up": "..."}}'
+    ),
 }
 LABELS = "labels.json"  # next to each adapter: the label list its prompt names
-MAX_NEW_TOKENS = {"intent": 32, "entities": 256, "sentiment": 16, "role": 32}
+MAX_NEW_TOKENS = {"intent": 32, "entities": 256, "sentiment": 16, "role": 32, SUMMARY: 256}
 
 
 class QwenConfig(StrictModel):
@@ -63,7 +78,10 @@ def chat(
     task: str, labels: list[str], ex: Example, shuffle_seed: int | None = None
 ) -> tuple[list[dict[str, str]], str, Any]:
     """(messages, gold answer JSON, gold) for one example; role gold is {speaker: role}."""
-    if task == "role":
+    if task == SUMMARY:  # D-33b: the role as speaker name (the role guess in the pipeline)
+        text, gold = "\n".join(f"{ln.role}: {ln.text}" for ln in ex.call.lines), ex.gold
+        answer = dumps(gold.model_dump())
+    elif task == "role":
         turns, gold = call_turns(ex.call, shuffle_seed)
         text = role_text(turns)
         answer = dumps(dict(sorted(gold.items())))

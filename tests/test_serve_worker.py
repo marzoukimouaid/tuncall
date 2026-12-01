@@ -52,6 +52,12 @@ def test_claims_oldest_first_and_stores_the_record(conn: Conn) -> None:
     assert call.finished_at is not None and call.error is None
 
 
+def test_claim_carries_the_compare_flag(conn: Conn) -> None:
+    db.create_call(conn, uuid.uuid4(), "a.wav", "/audio/a.wav", 2, compare_base=True)
+    claim = db.claim(conn, CFG.lease_s, CFG.max_attempts)
+    assert claim is not None and claim.compare_base
+
+
 def test_error_retries_once_then_fails(conn: Conn) -> None:
     call_id = add(conn)
 

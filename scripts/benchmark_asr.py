@@ -52,6 +52,8 @@ class BenchmarkConfig(StrictModel):
     max_new_tokens: int
     lexicon: Path | None = None  # D-10a lexicon applied when scoring (D-16c)
     readme_block: str = "baselines"  # README markers the tables are written between
+    # D-60c: the scores as JSON for the dashboard's comparison screen, written with the README
+    web_json: Path | None = None
     models: dict[str, ModelRef]
 
 
@@ -192,6 +194,23 @@ def rescore(rows: list[Row], lexicon: dict[str, str]) -> list[Row]:
     return score_rows([(r["id"], r["ref"]) for r in rows], [r["hyp"] for r in rows], lexicon)
 
 
+def web_summary(
+    results: dict[str, dict[str, list[Row]]], cfg: BenchmarkConfig, config: Path, lexicon_id: str
+) -> dict[str, Any]:
+    """Scores per test set and model, with each model's version as the pipeline records it,
+    so the dashboard can find the bars for the two models a call was transcribed with."""
+    return {
+        "reproduce": f"uv run python scripts/benchmark_asr.py --config {config}",
+        "lexicon_sha256": lexicon_id,
+        "models": {m: cfg.models[m].version for m in cfg.models},
+        "test_sets": {
+            t: {"utterances": len(next(iter(res.values())))}
+            | {"scores": {m: summarize(rows) for m, rows in res.items()}}
+            for t, res in results.items()
+        },
+    }
+
+
 def readme_block(
     results: dict[str, dict[str, list[Row]]], cfg: BenchmarkConfig, config: Path, lexicon_id: str
 ) -> str:
@@ -330,6 +349,10 @@ def main() -> None:
     text = replace_block(README.read_text(encoding="utf-8"), cfg.readme_block, block)
     README.write_text(text, encoding="utf-8")
     print(f"updated {README}")
+    if cfg.web_json:
+        summary = web_summary(results, cfg, config, lexicon[1])
+        (ROOT / cfg.web_json).write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+        print(f"updated {cfg.web_json}")
 
 
 if __name__ == "__main__":

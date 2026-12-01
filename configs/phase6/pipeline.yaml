@@ -1,4 +1,11 @@
-# Serving pipeline: the shipped Phase 5 pipeline with the serving Qwen config.
+# Serving pipeline: the shipped Phase 5 pipeline with the serving Qwen config, plus the Phase 7
+# summary adapter.
 base: ../phase5/pipeline.yaml
 nlp:
   qwen_config: configs/phase6/qwen.yaml
+  tasks:
+    summary:  # Phase 7 (D-33b): one more adapter on the same Qwen base, other root
+      kind: qwen
+      base: {id: Qwen/Qwen3-4B-Instruct-2507, revision: cdbee75f17c01a7cc42f958dc650907174af0554}
+      path: checkpoints/phase7/qwen/summary/final
+compare_base: true  # D-60f: uploads may ask for a base-Whisper pass (the comparison screen)
