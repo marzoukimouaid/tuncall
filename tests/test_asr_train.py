@@ -165,3 +165,37 @@ def test_load_merges_a_saved_adapter(tmp_path: Path, tiny_whisper: Path) -> None
         assert not hasattr(merged, "peft_config")  # plain Whisper again
         assert torch.allclose(merged(**inputs).logits, expected, atol=1e-5)
     assert not torch.allclose(plain, expected, atol=1e-3)
+
+
+def test_swapped_base_weights_give_the_base_model_and_restore_exactly(
+    tmp_path: Path, tiny_whisper: Path
+) -> None:
+    import pytest
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import WhisperForConditionalGeneration
+
+    from tuncall.asr.transcribe import base_weights, load, swapped
+
+    torch.manual_seed(0)
+    peft = get_peft_model(
+        WhisperForConditionalGeneration.from_pretrained(tiny_whisper),
+        LoraConfig(r=2, target_modules=["q_proj"]),
+    )
+    for name, p in peft.named_parameters():
+        if "lora_B" in name:
+            torch.nn.init.normal_(p)
+    peft.save_pretrained(str(tmp_path / "adapter"))
+    inputs = {"input_features": torch.randn(1, 80, 60), "decoder_input_ids": torch.tensor([[1]])}
+    with torch.no_grad():
+        plain = load(str(tiny_whisper), "main", "cpu", torch.float32)[0](**inputs).logits
+        merged = load(str(tiny_whisper), "main", "cpu", torch.float32, tmp_path / "adapter")[0]
+        tuned = merged(**inputs).logits
+        weights = base_weights(merged, str(tiny_whisper), "main")
+        assert weights and all("q_proj.weight" in k for k in weights)  # only what LoRA changed
+        with swapped(merged, weights):
+            assert torch.equal(merged(**inputs).logits, plain)
+        assert torch.equal(merged(**inputs).logits, tuned)
+        with pytest.raises(RuntimeError), swapped(merged, weights):
+            raise RuntimeError
+        assert torch.equal(merged(**inputs).logits, tuned)  # restored after an error too

@@ -13,3 +13,8 @@ class ModelRef(StrictModel):
     # Local LoRA adapter dir, merged before decoding; its sha256 goes to MLflow.
     # shortcut: cached predictions are not keyed by the hash; rerun with --force after retraining.
     adapter: Path | None = None
+
+    @property
+    def version(self) -> str:
+        """As recorded in ``Segment.asr_model_version``: id@revision(+adapter)."""
+        return f"{self.id}@{self.revision}" + (f"+{self.adapter}" if self.adapter else "")

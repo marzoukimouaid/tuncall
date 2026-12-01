@@ -19,6 +19,7 @@ from tuncall.asr.cache import target_text
 from tuncall.config import StrictModel
 from tuncall.data.sources.common import parquet_files
 from tuncall.data.testsets import REPO_ROOT, sha256_file
+from tuncall.record import Summary
 
 SLURP_REPO = "Elyadata/SLURP-TN"
 TSAC_REPO = "fbougares/tsac"
@@ -178,6 +179,25 @@ class CallSet(StrictModel):
     calls: str
     calls_sha256: str
     splits: dict[str, list[str]]  # train / validation / test -> call ids
+
+
+class SummarySet(StrictModel):
+    """``configs/data/summaries.yaml``: the frozen reference summaries (D-33c)."""
+
+    model: str
+    prompt_sha256: str
+    calls_sha256: str  # the calls they summarize; the split is theirs
+    summaries: str
+    summaries_sha256: str
+
+
+def reference_summaries(manifest: SummarySet) -> dict[str, Summary]:
+    """Card per call id; refuses a summaries file that is not the frozen one."""
+    path = REPO_ROOT / manifest.summaries
+    if (actual := sha256_file(path)) != manifest.summaries_sha256:
+        raise ValueError(f"{path} sha256 {actual} != frozen {manifest.summaries_sha256}")
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+    return {r["id"]: Summary.model_validate(r["summary"]) for r in rows}
 
 
 def file_sha256(text: str) -> str:

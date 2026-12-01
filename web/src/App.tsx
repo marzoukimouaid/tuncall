@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { type Call, deleteCall, listCalls, uploadCall } from "./api";
+import Analytics from "./Analytics";
 import CallView from "./CallView";
 import { POLL_MS, StatusBadge } from "./ui";
 
-// Hash routes keep the dashboard a plain static bundle: #/ (list), #/upload, #/calls/<id>.
+// Hash routes keep the dashboard a plain static bundle: #/ (list), #/upload, #/analytics,
+// #/calls/<id>.
 function useRoute(): string {
   const [route, setRoute] = useState(() => location.hash.slice(1) || "/");
   useEffect(() => {
@@ -34,10 +36,21 @@ export default function App() {
           <a href="#/upload" className={navClass(route === "/upload")}>
             Upload
           </a>
+          <a href="#/analytics" className={navClass(route === "/analytics")}>
+            Analytics
+          </a>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {callId ? <CallView id={callId} /> : route === "/upload" ? <Upload /> : <CallList />}
+        {callId ? (
+          <CallView id={callId} />
+        ) : route === "/upload" ? (
+          <Upload />
+        ) : route === "/analytics" ? (
+          <Analytics />
+        ) : (
+          <CallList />
+        )}
       </main>
     </div>
   );
@@ -49,6 +62,7 @@ const navClass = (active: boolean) =>
 function Upload() {
   const [file, setFile] = useState<File | null>(null);
   const [speakers, setSpeakers] = useState(2);
+  const [compareBase, setCompareBase] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +72,7 @@ function Upload() {
     setBusy(true);
     setError(null);
     try {
-      go(`/calls/${await uploadCall(file, speakers)}`);
+      go(`/calls/${await uploadCall(file, speakers, compareBase)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
@@ -91,6 +105,20 @@ function Upload() {
           onChange={(e) => setSpeakers(Number(e.target.value))}
           className="mt-1 block w-24 rounded border border-slate-300 px-2 py-1"
         />
+      </label>
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={compareBase}
+          onChange={(e) => setCompareBase(e.target.checked)}
+          className="mt-1"
+        />
+        <span className="text-sm">
+          <span className="font-medium">Also transcribe with base Whisper</span>
+          <span className="block text-slate-600">
+            For the comparison view. Roughly doubles the transcription time.
+          </span>
+        </span>
       </label>
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button

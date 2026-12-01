@@ -16,3 +16,17 @@ export function StatusBadge({ status }: { status: Status }) {
     </span>
   );
 }
+
+export function Chip({
+  label,
+  className = "bg-slate-100 text-slate-700",
+}: {
+  label: string;
+  className?: string;
+}) {
+  return (
+    <span dir="auto" className={`rounded px-1.5 py-0.5 ${className}`}>
+      {label}
+    </span>
+  );
+}

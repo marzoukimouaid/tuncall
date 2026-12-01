@@ -48,16 +48,16 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
-      # D-83c: the dashboard type-checks and builds inside the required job.
+      # D-83c, D-84f: the dashboard type-checks, tests and builds inside the required job.
       - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Dashboard type-check and build
+      - name: Dashboard type-check, tests and build
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci && npm test && npm run build
 
       # D-83c: PRs build the API image without pushing. The CUDA worker image (several GB)
       # is built only on main, by images.yml.

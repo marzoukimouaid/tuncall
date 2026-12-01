@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import numpy as np
@@ -6,7 +7,7 @@ import pytest
 from test_tracking import FakeClient
 from tuncall.nlp.data import Call, CallLine
 from tuncall.nlp.encoder import bio_tags, spans, vote
-from tuncall.nlp.metrics import parse_entities, parse_label, parse_roles
+from tuncall.nlp.metrics import parse_entities, parse_label, parse_roles, parse_summary
 from tuncall.nlp.tasks import DataRef, Example
 from tuncall.tracking import Tracker
 
@@ -169,3 +170,61 @@ def test_qwen_lora_trains_and_generates(tmp_path: Path) -> None:
     out = qwen.predict("role", [[("S1", "مرحبا"), ("S2", "عندي مشكل")]])
     assert set(out[0]) == {"S1", "S2"}  # values: a role or None (invalid reply)
     assert parameters(QwenTask(qwen, "role")) > 0
+
+
+CARD = {
+    "reason": "Slow internet.",
+    "actions": "Reset the line.",
+    "outcome": "resolved",
+    "follow_up": "",
+}
+
+
+def test_summary_chat_names_lines_by_role_and_parses_back() -> None:
+    from tuncall.nlp.qwen import chat
+    from tuncall.record import Summary
+
+    gold = Summary.model_validate(CARD)
+    labels = ["escalated", "resolved", "unresolved"]
+    messages, answer, got = chat("summary", labels, Example("1", "", gold, call(1)))
+    assert messages[1]["content"].splitlines()[:2] == ["agent: مرحبا 1", "customer: عندي مشكل"]
+    assert "escalated, resolved, unresolved" in messages[0]["content"]
+    assert parse_summary(answer) == got == gold
+
+
+def test_summary_reply_must_be_a_whole_card() -> None:
+    assert parse_summary("not json") is None
+    assert parse_summary('{"reason": "x"}') is None
+    assert parse_summary(json.dumps({**CARD, "outcome": "fixed"})) is None
+    assert parse_summary("```json\n" + json.dumps(CARD) + "\n```") is not None
+
+
+def test_summary_scores_the_outcome_and_a_bad_reply_counts_as_wrong() -> None:
+    from tuncall.nlp.tasks import scores
+    from tuncall.record import Summary
+
+    gold = [Summary.model_validate({**CARD, "outcome": o}) for o in ("resolved", "escalated")]
+    val = [Example(str(i), "", g) for i, g in enumerate(gold)]
+    assert scores("summary", val, [gold[0], gold[1]])["accuracy"]["value"] == 1.0
+    assert scores("summary", val, [gold[0], None])["accuracy"]["value"] == 0.5
+
+
+def test_summary_task_loads_the_frozen_cards_of_a_split(tmp_path: Path) -> None:
+    from tuncall.data.testsets import REPO_ROOT
+    from tuncall.nlp.tasks import label_set, load_task
+
+    ref = DataRef(
+        lexicon=Path("x"),
+        slurp_revision="x",
+        calls=REPO_ROOT / "configs/data/synthetic-calls.yaml",
+        summaries=REPO_ROOT / "configs/data/summaries.yaml",
+    )
+    train = load_task("summary", "train", ref, {})
+    assert len(train) == 100 and train[0].gold.outcome in ("resolved", "escalated", "unresolved")
+    assert train[0].call.id == train[0].id
+    assert label_set("summary", train[:1]) == ["escalated", "resolved", "unresolved"]
+    edited = tmp_path / "summaries.yaml"
+    text = (REPO_ROOT / "configs/data/summaries.yaml").read_text(encoding="utf-8")
+    edited.write_text(text.replace("summaries_sha256: ", "summaries_sha256: 0"), encoding="utf-8")
+    with pytest.raises(ValueError, match="sha256"):
+        load_task("summary", "train", ref.model_copy(update={"summaries": edited}), {})

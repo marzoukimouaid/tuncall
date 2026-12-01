@@ -1,7 +1,8 @@
 """Phase 5 scoring (D-70d): JSON reply parsers and metrics with bootstrap CIs (D-73).
 
 Every model answers in one JSON format per task (D-32b): ``{"intent": ...}``,
-``{"entities": [{"type": ..., "value": ...}]}``, ``{"sentiment": ...}``, ``{"S1": "agent", ...}``.
+``{"entities": [{"type": ..., "value": ...}]}``, ``{"sentiment": ...}``, ``{"S1": "agent", ...}``,
+and the Phase 7 summary card (D-33b).
 A reply that is not valid JSON, or names a label outside the label set, counts as wrong
 (``None``) with no retry; an invalid entity reply counts as predicting no entities.
 """
@@ -10,9 +11,12 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from pydantic import ValidationError
+
 from tuncall.eval.metrics import _percentiles, _resample_indices  # pyright: ignore[reportPrivateUsage]
 from tuncall.eval.normalize import normalize_arabic
 from tuncall.nlp.llm import parse_json
+from tuncall.record import Summary
 
 Pairs = Sequence[tuple[str, str]]  # (type, value)
 Score = dict[str, float]  # value, lo, hi
@@ -39,6 +43,14 @@ def parse_entities(reply: str) -> tuple[tuple[str, str], ...] | None:
             return None
         pairs.append((item["type"], item["value"]))
     return tuple(pairs)
+
+
+def parse_summary(reply: str) -> Summary | None:
+    """The whole card (D-33b), or ``None`` if any field is missing or the outcome is unknown."""
+    try:
+        return Summary.model_validate(parse_json(reply))
+    except ValidationError:
+        return None
 
 
 def parse_roles(reply: str, speakers: Sequence[str], roles: Sequence[str]) -> dict[str, str | None]:

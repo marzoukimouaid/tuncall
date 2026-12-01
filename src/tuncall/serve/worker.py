@@ -180,6 +180,7 @@ def pipeline_handler(cfg: ServeConfig) -> Handler:
             source=claim.filename,
             num_speakers=claim.num_speakers,
             channels=channels,
+            compare_base=claim.compare_base,
         )
         return record
 

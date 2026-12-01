@@ -1,9 +1,9 @@
 """Inference with the trained Phase 5 models, shared by the benchmark and the pipeline (D-55a).
 
 Inputs are already in the training text convention (``asr.cache.target_text``, D-34a): a
-string for intent, entities and sentiment, and a list of (speaker, text) turns for role.
-Outputs: a label (``None`` if a Qwen reply is invalid), (type, value) pairs, or
-{speaker: role}.
+string for intent, entities and sentiment, a list of (speaker, text) turns for role, and of
+(role, text) turns for the Phase 7 summary (Qwen only). Outputs: a label (``None`` if a Qwen
+reply is invalid), (type, value) pairs, {speaker: role}, or a ``Summary`` card (or ``None``).
 """
 
 import json
@@ -25,7 +25,7 @@ from tuncall.config import StrictModel, load_config
 from tuncall.data.testsets import REPO_ROOT
 from tuncall.nlp.data import ROLES
 from tuncall.nlp.encoder import EncoderTask
-from tuncall.nlp.metrics import parse_entities, parse_label, parse_roles
+from tuncall.nlp.metrics import parse_entities, parse_label, parse_roles, parse_summary
 from tuncall.nlp.tasks import Example
 
 Turns = list[tuple[str, str]]  # (speaker, text)
@@ -124,7 +124,7 @@ class Qwen:
         if not inputs:
             return []
         labels = self.labels[task]
-        texts = [role_text(x) if task == "role" else x for x in inputs]
+        texts = [role_text(x) if task in ("role", "summary") else x for x in inputs]
         self.model.set_adapter(task)
         replies = generate(
             self.model,
@@ -140,6 +140,8 @@ class Qwen:
             ]
         if task == "entities":
             return [parse_entities(r) or () for r in replies]
+        if task == "summary":  # turns are (role, text), the role as speaker name (D-33b)
+            return [parse_summary(r) for r in replies]
         return [parse_label(r, task, labels) for r in replies]
 
 

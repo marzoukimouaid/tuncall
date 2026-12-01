@@ -4,7 +4,9 @@ Grown one phase at a time. Phase 4 holds the call info, the diarized and transcr
 segments and run metadata. Speakers are anonymous (``S1``, ``S2``, ...). No ``words[]``:
 times are per turn only (D-23a). Phase 5 (D-55a) adds per segment the intent, entities and
 sentiment, the speaker's role guess, and ``meta.nlp_model_versions``; they stay empty when
-the pipeline runs without NLP models.
+the pipeline runs without NLP models. Phase 7 (D-60f) adds ``text_base``: the turn as the
+base Whisper model writes it, for the comparison screen; and the call's ``summary`` card (D-33b,
+D-33c), empty without the summary model.
 """
 
 from typing import Literal
@@ -19,6 +21,15 @@ class Entity(StrictModel):
     value: str
 
 
+class Summary(StrictModel):
+    """D-33b: one structured English card per call."""
+
+    reason: str = Field(min_length=1)  # why the customer called
+    actions: str = Field(min_length=1)  # what the agent did
+    outcome: Literal["resolved", "unresolved", "escalated"]
+    follow_up: str  # what happens next; empty if nothing
+
+
 class Segment(StrictModel):
     start: float = Field(ge=0)  # seconds from the start of the recording
     end: float = Field(ge=0)
@@ -30,6 +41,8 @@ class Segment(StrictModel):
     intent: str | None = None  # SLURP-TN voice-assistant intents (see the model card)
     entities: list[Entity] = Field(default_factory=list)
     sentiment: Literal["positive", "negative"] | None = None
+    # Phase 7 (D-60f): the same turn from the base model, adapter off, for the comparison screen
+    text_base: str | None = None
 
 
 class Meta(StrictModel):
@@ -38,6 +51,7 @@ class Meta(StrictModel):
     processing_ms_by_stage: dict[str, float]  # wall-clock milliseconds
     # task -> model id + revision + fine-tuned path
     nlp_model_versions: dict[str, str] = Field(default_factory=dict)
+    base_asr_model_version: str | None = None  # set when text_base is (D-60f)
 
 
 class CallRecord(StrictModel):
@@ -48,3 +62,4 @@ class CallRecord(StrictModel):
     channels: int
     segments: list[Segment]
     meta: Meta
+    summary: Summary | None = None  # Phase 7 (D-33b); None without the model or if invalid
