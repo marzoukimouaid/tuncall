@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collapse, normalize, shorten, wordDiff } from "./diff";
+import { collapse, normalize, wordDiff } from "./diff";
 
 const marks = (words: { word: string; same: boolean; times: number }[]) =>
   words
@@ -57,15 +57,5 @@ describe("collapse", () => {
       { word: "شكرا برشا", times: 3 },
       { word: "y", times: 1 },
     ]);
-  });
-});
-
-describe("shorten", () => {
-  it("cuts a loop inside one word, leaves normal words alone", () => {
-    expect(shorten("ب" + "يّ".repeat(200))).toEqual({ text: "بيّيّيّ…", cut: true });
-    expect(shorten("ه".repeat(12))).toEqual({ text: "ههه…", cut: true });
-    expect(shorten("هههههه").cut).toBe(false); // a laugh, not a loop
-    expect(shorten("الفاتورة")).toEqual({ text: "الفاتورة", cut: false });
-    expect(shorten("لالا")).toEqual({ text: "لالا", cut: false });
   });
 });

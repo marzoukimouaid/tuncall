@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Benchmark, type CallRecord, getBenchmark } from "./api";
-import { shorten, type Word, wordDiff } from "./diff";
+import { type Word, wordDiff } from "./diff";
 
 // "test-general" -> "General": readers see a name, not a file name
 const setLabel = (key: string) => key.replace(/^test-/, "").replace(/^./, (c) => c.toUpperCase());
@@ -110,17 +110,13 @@ function Words({ words, side }: { words: Word[]; side: "base" | "tuned" }) {
         dir="rtl"
         lang="ar"
         aria-label={label}
+        // anywhere: a looped "word" of hundreds of letters wraps instead of leaving the card
         className="text-lg leading-[2.1] [overflow-wrap:anywhere]"
       >
         {words.map((w, i) => {
-          const { text: shown, cut } = shorten(w.word);
           const text = (
             <>
-              {cut ? (
-                <span title={`Looped: ${w.word.length} letters in one word`}>{shown}</span>
-              ) : (
-                shown
-              )}
+              {w.word}
               {w.times > 1 && (
                 <>
                   {" "}

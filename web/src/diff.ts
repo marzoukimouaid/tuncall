@@ -76,10 +76,3 @@ export function wordDiff(textA: string, textB: string): { a: Word[]; b: Word[]; 
   const changes = Math.max(only(outA), only(outB));
   return { a: outA, b: outB, changes };
 }
-
-/** A loop inside one word ("بييييي…", hundreds of letters) is cut to a few repeats so it
- * fits the column; `length` is the original letter count for a tooltip. */
-export function shorten(word: string): { text: string; cut: boolean } {
-  const text = word.replace(/(.{1,3}?)\1{7,}/gu, "$1$1$1…");
-  return { text, cut: text !== word };
-}
