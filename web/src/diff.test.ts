@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collapse, normalize, wordDiff } from "./diff";
+import { collapse, normalize, shorten, wordDiff } from "./diff";
 
 const marks = (words: { word: string; same: boolean; times: number }[]) =>
   words
@@ -18,7 +18,7 @@ describe("wordDiff", () => {
     const { a, b, changes } = wordDiff("x نحب نبدل y الفورفي", "نحب نبدل الفورفي متاعي");
     expect(marks(a)).toBe("[x] نحب نبدل [y] الفورفي");
     expect(marks(b)).toBe("نحب نبدل الفورفي [متاعي]");
-    expect(changes).toBe(3);
+    expect(changes).toBe(2);
   });
 
   it("ignores spelling variants the scorer ignores", () => {
@@ -31,6 +31,11 @@ describe("wordDiff", () => {
     const { a, changes } = wordDiff("باهي و و و و و", "باهي");
     expect(marks(a)).toBe("باهي [و]×5");
     expect(changes).toBe(1);
+  });
+
+  it("counts a substitution once", () => {
+    expect(wordDiff("عسلامة خمس", "عسلامة خمسة دينار").changes).toBe(2);
+    expect(wordDiff("x y", "a b").changes).toBe(2);
   });
 
   it("handles an empty side", () => {
@@ -52,5 +57,15 @@ describe("collapse", () => {
       { word: "شكرا برشا", times: 3 },
       { word: "y", times: 1 },
     ]);
+  });
+});
+
+describe("shorten", () => {
+  it("cuts a loop inside one word, leaves normal words alone", () => {
+    expect(shorten("ب" + "يّ".repeat(200))).toEqual({ text: "بيّيّيّ…", cut: true });
+    expect(shorten("ه".repeat(12))).toEqual({ text: "ههه…", cut: true });
+    expect(shorten("هههههه").cut).toBe(false); // a laugh, not a loop
+    expect(shorten("الفاتورة")).toEqual({ text: "الفاتورة", cut: false });
+    expect(shorten("لالا")).toEqual({ text: "لالا", cut: false });
   });
 });
