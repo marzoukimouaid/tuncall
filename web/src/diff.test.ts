@@ -18,7 +18,7 @@ describe("wordDiff", () => {
     const { a, b, changes } = wordDiff("x نحب نبدل y الفورفي", "نحب نبدل الفورفي متاعي");
     expect(marks(a)).toBe("[x] نحب نبدل [y] الفورفي");
     expect(marks(b)).toBe("نحب نبدل الفورفي [متاعي]");
-    expect(changes).toBe(3);
+    expect(changes).toBe(2);
   });
 
   it("ignores spelling variants the scorer ignores", () => {
@@ -31,6 +31,11 @@ describe("wordDiff", () => {
     const { a, changes } = wordDiff("باهي و و و و و", "باهي");
     expect(marks(a)).toBe("باهي [و]×5");
     expect(changes).toBe(1);
+  });
+
+  it("counts a substitution once", () => {
+    expect(wordDiff("عسلامة خمس", "عسلامة خمسة دينار").changes).toBe(2);
+    expect(wordDiff("x y", "a b").changes).toBe(2);
   });
 
   it("handles an empty side", () => {

@@ -71,6 +71,8 @@ export function wordDiff(textA: string, textB: string): { a: Word[]; b: Word[]; 
       outB.push({ ...b[j++], same: false });
     }
   }
-  const changes = [...outA, ...outB].filter((w) => !w.same).length;
+  // a substitution marks a word on both sides but is one difference
+  const only = (ws: Word[]) => ws.filter((w) => !w.same).length;
+  const changes = Math.max(only(outA), only(outB));
   return { a: outA, b: outB, changes };
 }
