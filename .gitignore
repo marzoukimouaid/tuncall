@@ -35,7 +35,18 @@ mlruns/
 .idea/
 .DS_Store
 
-# oh-my-claudecode runtime state
-.omc/
 # Dashboard dependencies (web/)
 node_modules/
+*.tsbuildinfo
+
+# Local tooling, assistant config and private notes
+.claude/
+.omc/
+.impeccable/
+graphify-out/
+CLAUDE.md
+AGENTS.md
+PROJECT.md
+docs/phase*-plan.md
+pyspy.txt
+PORTFOLIO.md

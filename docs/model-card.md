@@ -1,9 +1,9 @@
-# Model card: TunCall ASR, first LoRA (draft)
+# Model card: MouaidASR (draft)
 
 **Status:** draft for Phase 3. Not published; the release scope and licensing are reviewed
 before any release (P-04, P-04a).
 
-A speech recognition model for **Tunisian Arabic (Darija)**: Whisper large-v3-turbo with a
+**MouaidASR** is a speech recognition model for **Tunisian Arabic (Darija)** (release name, P-24): Whisper large-v3-turbo with a
 LoRA adapter trained on 128 hours of public Tunisian speech. It is the first stage of the
 TunCall call-analysis pipeline. On the general Tunisian test set it reaches **26.6% WER and
 10.3% CER**, about 10 points of WER better than FarukSTT, the strongest public Tunisian
@@ -19,7 +19,7 @@ model we tested.
 | Input | Mono audio resampled to 16 kHz, **up to 30 seconds** per clip |
 | Output | Text in **Arabic script only**: French and English words are written in Arabic letters, without diacritics (D-10) |
 | Decoding | Beam search with 5 beams, language forced to Arabic, no temperature fallback (D-26) |
-| Developed by | The TunCall project |
+| Developed by | Mouaid Marzouki, as part of the TunCall project |
 
 ## Intended use
 
