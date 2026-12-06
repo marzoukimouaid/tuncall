@@ -63,11 +63,11 @@ The worker claims a call with `SELECT … FOR UPDATE SKIP LOCKED`, runs the stag
 
 | Model | What it is |
 |---|---|
-| MouaidASR | Whisper large-v3-turbo with a rank-32 LoRA adapter (about 28M trained parameters, 3.5% of the model). In the result tables it is `turbo-lora-r32`. |
-| TunCall NLP | One model per task: Qwen3 4B adapters (4-bit QLoRA) for intent and entities, fine-tuned MARBERTv2 for sentiment and speaker role |
-| TunCall Summary | A Qwen3 4B adapter that writes an English card per call: reason, actions, outcome (resolved, unresolved or escalated) and follow-up |
+| [MouaidASR](https://huggingface.co/mouaidMrz/mouaid-asr) | Whisper large-v3-turbo with a rank-32 LoRA adapter (about 28M trained parameters, 3.5% of the model). In the result tables it is `turbo-lora-r32`. |
+| [TunCall NLP](https://huggingface.co/mouaidMrz/tuncall-nlp) | One model per task: Qwen3 4B adapters (4-bit QLoRA) for intent and entities, fine-tuned MARBERTv2 for sentiment and speaker role |
+| [TunCall Summary](https://huggingface.co/mouaidMrz/tuncall-summary) | A Qwen3 4B adapter that writes an English card per call: reason, actions, outcome (resolved, unresolved or escalated) and follow-up |
 
-The models and a text dataset (synthetic support calls, reference summaries, the transliteration lexicon) are planned for release on the Hugging Face Hub in Phase 8, once each has its card.
+The three models are public on the Hugging Face Hub under CC BY-NC 4.0 (linked in the table). A text dataset (synthetic support calls, reference summaries, the transliteration lexicon) follows once it has its card.
 
 ## What I built
 
@@ -177,7 +177,7 @@ The full stack (PostgreSQL, API and GPU worker) needs an NVIDIA GPU with the NVI
 docker compose up
 ```
 
-The dashboard is then at http://127.0.0.1:8080. The fine-tuned weights are not public yet (their release is planned for Phase 8), so for now the worker only runs on the machine that trained them.
+The dashboard is then at http://127.0.0.1:8080. The worker reads the fine-tuned weights from `./checkpoints`. Download them from the three Hub repos above into the paths that `configs/phase5/pipeline.yaml` and `configs/phase6/pipeline.yaml` expect.
 
 ## Limitations
 
@@ -412,6 +412,6 @@ Reproduce: `docker compose up`, then `uv run python scripts/benchmark_serving.py
 
 ## License
 
-The code is under the [MIT License](LICENSE). The models are planned for release under CC BY-NC 4.0 and the text dataset under CC BY 4.0, each with its own card.
+The code is under the [MIT License](LICENSE). The models are under CC BY-NC 4.0. The text dataset will be released under CC BY 4.0 once it has its card.
 
 Built by [Mouaid Marzouki](https://mouaid.tech/en).
