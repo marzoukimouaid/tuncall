@@ -96,6 +96,9 @@ export default function Landing() {
           <a href="#/calls" className="btn btn-primary">
             Explore sample calls
           </a>
+          <a href="#/analytics" className="btn">
+            See the analytics
+          </a>
           <a href="https://github.com/marzoukimouaid/tuncall" className="btn">
             Read the code
           </a>
@@ -253,7 +256,7 @@ function waveBars(n: number): Bar[] {
 }
 
 const MODEL_NAME: Record<string, string> = {
-  "turbo-lora-r32": "TunCall",
+  "turbo-lora-r32": "MouaidASR",
   farukstt: "FarukSTT",
   "whisper-large-v3-turbo": "Whisper turbo",
 };
@@ -287,7 +290,7 @@ function Results({ ref }: { ref: React.Ref<HTMLElement> }) {
         text={
           failed
             ? "Scores unavailable: the benchmark file did not load."
-            : "Fine-tuned Whisper on held-out recordings never used for training or tuning, passed through a landline channel. Lower is better."
+            : "MouaidASR, my fine-tuned Whisper, on held-out recordings never used for training or tuning, passed through a landline channel. Lower is better."
         }
       >
         <div className="mt-3 grid gap-2">
