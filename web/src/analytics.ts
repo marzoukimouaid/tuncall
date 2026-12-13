@@ -1,4 +1,4 @@
-import type { Count, Segment } from "./api";
+import type { Analytics, Count, Segment } from "./api";
 
 type Role = Segment["role"];
 
@@ -32,4 +32,15 @@ export function percents(ns: number[]): number[] {
   const order = raw.map((r, i) => [r - out[i], i]).sort((x, y) => y[0] - x[0]);
   for (const [, i] of order) if (left-- > 0) out[i]++;
   return out;
+}
+
+/** The page's counts as CSV (BOM + CRLF, like the call list's export): one row per bar. */
+export function countsCsv(a: Analytics): string {
+  const q = (v: string | number | null) => (/[",\r\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ""));
+  const rows = [
+    ...a.outcome.map((o) => ["outcome", "call", "", o.label, o.n]),
+    ...a.intent.map((c) => ["intent", "turn", c.role, c.label, c.n]),
+    ...a.sentiment.map((c) => ["sentiment", "turn", c.role, c.label, c.n]),
+  ].map((r) => r.map(q).join(","));
+  return `﻿${["measure,unit,role,label,n", ...rows].join("\r\n")}\r\n`;
 }

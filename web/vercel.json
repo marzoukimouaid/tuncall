@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/config", "destination": "/demo/config.json" },
+    { "source": "/analytics", "destination": "/demo/analytics.json" },
+    { "source": "/calls", "destination": "/demo/calls.json" },
+    { "source": "/calls/:id/audio", "destination": "/demo/audio/:id.mp3" },
+    { "source": "/calls/:id", "destination": "/demo/calls/:id.json" }
+  ]
+}

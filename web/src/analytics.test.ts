@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byRole, percents } from "./analytics";
+import { byRole, countsCsv, percents } from "./analytics";
 
 describe("byRole", () => {
   it("groups counts per role, agent then customer, keeping the API's order", () => {
@@ -37,5 +37,19 @@ describe("percents", () => {
     expect(percents([1, 1, 1])).toEqual([34, 33, 33]);
     expect(percents([5, 5, 5, 3]).reduce((a, b) => a + b)).toBe(100);
     expect(percents([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe("countsCsv", () => {
+  it("writes one row per bar and quotes cells that need it", () => {
+    const csv = countsCsv({
+      calls: 1,
+      outcome: [{ label: "resolved", n: 1 }],
+      intent: [{ role: "agent", label: "a,b", n: 2 }],
+      sentiment: [{ role: "customer", label: null, n: 3 }],
+    });
+    expect(csv).toBe(
+      '﻿measure,unit,role,label,n\r\noutcome,call,,resolved,1\r\nintent,turn,agent,"a,b",2\r\nsentiment,turn,customer,,3\r\n',
+    );
   });
 });

@@ -25,6 +25,7 @@ mlruns/
 *.mp3
 *.ogg
 *.opus
+!web/public/demo/audio/*.mp3
 *.safetensors
 *.bin
 *.pt

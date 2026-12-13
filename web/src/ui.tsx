@@ -12,6 +12,15 @@ const SPEAKER_WASH = ["var(--s1-wash)", "var(--s2-wash)", "var(--sunk)"];
 export const speakerColor = (i: number) => SPEAKER_COLOR[Math.min(i, 2)];
 export const speakerWash = (i: number) => SPEAKER_WASH[Math.min(i, 2)];
 
+const ROLE_RANK = { agent: 0, customer: 1, unknown: 2 };
+/** A call's speakers, agent first and customer second, so index colours mean role everywhere:
+ * agent periwinkle, customer saffron (owner's rule, 2026-12-13). Others keep their first-turn order. */
+export function speakerOrder(turns: { speaker: string; role: keyof typeof ROLE_RANK }[]): string[] {
+  const role = new Map<string, keyof typeof ROLE_RANK>();
+  for (const t of turns) if (!role.has(t.speaker)) role.set(t.speaker, t.role);
+  return [...role.keys()].sort((a, b) => ROLE_RANK[role.get(a)!] - ROLE_RANK[role.get(b)!]);
+}
+
 const STATUS_DOT: Record<Status, string> = {
   queued: "bg-stone",
   processing: "bg-warn animate-pulse",

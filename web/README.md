@@ -7,3 +7,5 @@ npm ci
 npm run dev        # http://localhost:5173, proxies the API on 127.0.0.1:8000
 npm run build      # type-check, then dist/ (the API serves it at /)
 ```
+
+The public site (tuncall.mouaid.tech) is this build on Vercel with no API: `vercel.json` rewrites the API paths to `public/demo/`, a snapshot of the read-only API saved by `scripts/snapshot_demo.sh`. Re-run it when the sample calls change.
