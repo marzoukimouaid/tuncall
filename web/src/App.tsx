@@ -25,6 +25,7 @@ import {
   ThemeToggle,
   Wordmark,
   speakerColor,
+  speakerOrder,
   time,
 } from "./ui";
 
@@ -236,6 +237,7 @@ function CallList({ query, readOnly }: { query: string; readOnly: boolean }) {
   const [calls, setCalls] = useState<Call[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [f, setF] = useState<Filters>(() => parseFilters(query));
+  const [fromAnalytics] = useState(() => new URLSearchParams(query).get("from") === "analytics");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
@@ -392,6 +394,11 @@ function CallList({ query, readOnly }: { query: string; readOnly: boolean }) {
           </button>
         )}
       </div>
+      {fromAnalytics && (turnFilter || f.outcome) && (
+        <a href="#/analytics" className="inline-block text-sm text-ink-soft hover:text-s1">
+          ← Back to Analytics
+        </a>
+      )}
       {turnFilter && (
         <p className="text-sm text-ink-soft">
           Showing calls with at least one turn
@@ -546,7 +553,7 @@ function CallList({ query, readOnly }: { query: string; readOnly: boolean }) {
  * turns stay bright. Decorative: the row's text says the same. */
 function Strip({ call, highlight }: { call: Call; highlight: Call["turns"] | null }) {
   const turns = call.turns ?? [];
-  const speakers = [...new Set(turns.map((t) => t.speaker))];
+  const speakers = speakerOrder(turns);
   const total = call.duration_s || 1;
   return (
     <div aria-hidden className="relative mt-2 h-1.5 max-w-sm rounded bg-sunk">

@@ -11,7 +11,7 @@ import {
   usePeaks,
   usePlaybackAnnouncement,
 } from "./Player";
-import { OUTCOME_DOT, POLL_MS, PlayButton, StatusBadge, speakerColor, time } from "./ui";
+import { OUTCOME_DOT, POLL_MS, PlayButton, StatusBadge, speakerColor, speakerOrder, time } from "./ui";
 import { label } from "./labels";
 import { callLines } from "./words";
 
@@ -79,7 +79,7 @@ export default function CallView({ id, start = 0 }: { id: string; start?: number
     return <p className={error ? "text-bad" : "text-ink-soft"}>{error ?? "Loading…"}</p>;
 
   const record = call.record;
-  const speakers = record ? [...new Set(record.segments.map((s) => s.speaker))] : [];
+  const speakers = record ? speakerOrder(record.segments) : [];
 
   function toggle() {
     const a = audio.current;
@@ -320,7 +320,7 @@ function CallPlayer({
             ))}
           </div>
           <p className="label mt-3">
-            Click a word or a speaker to jump there · word timing is estimated
+            Click a word or a speaker to jump there · word timing is estimated · intent labels come from a voice-assistant dataset, not call-center data
           </p>
         </>
       )}
