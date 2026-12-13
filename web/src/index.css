@@ -6,52 +6,8 @@
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 
-/* D-60i: dark-first "studio"; light when the system is light or the toggle says so. */
+/* D-60o: light by default; dark only when the toggle says so. */
 :root {
-  --bg: #121110;
-  --raised: #1a1917;
-  --sunk: #0e0d0c;
-  --rule: #2a2826;
-  --rule-strong: #3b3936;
-  --dot: #2c2a27;
-  --ink: #ece8e1;
-  --ink-soft: #a39f97;
-  --stone: #8c8982;
-  --s1: #818cf8; /* speaker 1: the owner's periwinkle */
-  --s1-wash: rgb(129 140 248 / 0.22);
-  --s2: #e9b04a; /* speaker 2: TunCall's saffron */
-  --s2-wash: rgb(233 176 74 / 0.2);
-  --good: #4ade9a;
-  --bad: #f87171;
-  --warn: #e879f9; /* escalated: magenta, kept apart from the customer's saffron */
-  --btn: #ece8e1;
-  --btn-ink: #121110;
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f4f1ec;
-    --raised: #fbfaf7;
-    --sunk: #ece8e1;
-    --rule: #dcd7ce;
-    --rule-strong: #c9c4ba;
-    --dot: #e2ddd4;
-    --ink: #141413;
-    --ink-soft: #5e5c57;
-    --stone: #6f6c66;
-    --s1: #4f46e5;
-    --s1-wash: rgb(99 102 241 / 0.14);
-    --s2: #a86f0c;
-    --s2-wash: rgb(201 138 20 / 0.16);
-    --good: #1f9d63;
-    --bad: #c2410c;
-    --warn: #a21caf;
-    --btn: #141413;
-    --btn-ink: #f4f1ec;
-    color-scheme: light;
-  }
-}
-:root[data-theme="light"] {
   --bg: #f4f1ec;
   --raised: #fbfaf7;
   --sunk: #ece8e1;
@@ -71,6 +27,27 @@
   --btn: #141413;
   --btn-ink: #f4f1ec;
   color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #121110;
+  --raised: #1a1917;
+  --sunk: #0e0d0c;
+  --rule: #2a2826;
+  --rule-strong: #3b3936;
+  --dot: #2c2a27;
+  --ink: #ece8e1;
+  --ink-soft: #a39f97;
+  --stone: #8c8982;
+  --s1: #818cf8; /* speaker 1: the owner's periwinkle */
+  --s1-wash: rgb(129 140 248 / 0.22);
+  --s2: #e9b04a; /* speaker 2: TunCall's saffron */
+  --s2-wash: rgb(233 176 74 / 0.2);
+  --good: #4ade9a;
+  --bad: #f87171;
+  --warn: #e879f9; /* escalated: magenta, kept apart from the customer's saffron */
+  --btn: #ece8e1;
+  --btn-ink: #121110;
+  color-scheme: dark;
 }
 
 /* The player is a dark screen in both themes (audio-software feel). */

@@ -92,25 +92,23 @@ export function PersonalMark({ className = "size-[18px]" }: { className?: string
   );
 }
 
-type Theme = "" | "dark" | "light";
+type Theme = "light" | "dark";
 const THEMES: [Theme, string][] = [
-  ["", "Auto"],
-  ["dark", "Dark"],
   ["light", "Light"],
+  ["dark", "Dark"],
 ];
 
 function applyTheme(t: Theme) {
-  if (t) document.documentElement.dataset.theme = t;
-  else delete document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme = t;
 }
 
-/** Auto / dark / light switch; the choice is remembered per browser. */
+/** Light / dark switch (light by default, D-60o); the choice is remembered per browser. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return (localStorage.getItem("theme") as Theme) ?? "";
+      return localStorage.getItem("theme") === "dark" ? "dark" : "light";
     } catch {
-      return "";
+      return "light";
     }
   });
   useEffect(() => {
@@ -121,7 +119,7 @@ export function ThemeToggle() {
       /* storage blocked: the choice lasts for this page only */
     }
   }, [theme]);
-  const i = Math.max(0, THEMES.findIndex(([t]) => t === theme)); // unknown stored value: Auto
+  const i = THEMES.findIndex(([t]) => t === theme);
   return (
     <>
       {/* phones: one button that cycles, so headers stay one row */}
