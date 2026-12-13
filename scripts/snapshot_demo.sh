@@ -14,6 +14,7 @@ get /calls > "$out/calls.json"
 get /analytics > "$out/analytics.json"
 for id in $(jq -r '.[].id' "$out/calls.json"); do
   get "/calls/$id" > "$out/calls/$id.json"
-  curl -fsS "$api/calls/$id/audio" > "$out/audio/$id.mp3"  # the API stores uploads as MP3
+  # 64 kbps mono keeps each file under the repo's 500 KB limit (D-84e); plenty for speech
+  curl -fsS "$api/calls/$id/audio" | ffmpeg -v error -i pipe: -ac 1 -b:a 64k "$out/audio/$id.mp3"
 done
 echo "saved $(jq length "$out/calls.json") calls to $out"
