@@ -40,12 +40,10 @@ mlruns/
 node_modules/
 *.tsbuildinfo
 
-# Local tooling, assistant config and private notes
-.assistant/
+# Local tooling and private notes
 .omc/
 .impeccable/
 graphify-out/
-AGENTS.md
 AGENTS.md
 PROJECT.md
 docs/phase*-plan.md

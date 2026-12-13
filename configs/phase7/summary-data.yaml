@@ -1,6 +1,6 @@
 # Phase 7 reference summaries (D-33b, D-33c), read by scripts/make_summaries.py. The script
-# writes the work list to cache_dir and reads the replies written there by LLM helpers in a
-# an assistant session (the D-31c flow).
+# writes the work list to cache_dir and reads the replies written there by LLM helpers (the
+# D-31c flow).
 model: llm
 cache_dir: outputs/phase7/llm
 calls: configs/data/synthetic-calls.yaml

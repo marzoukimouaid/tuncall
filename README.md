@@ -97,7 +97,7 @@ The three models are public on the Hugging Face Hub under CC BY-NC 4.0 (linked i
 - Four tasks: intent (21 labels), entities (33 types), sentiment and speaker role.
 - Fine-tuned Arabic encoders (MARBERTv2, CAMeLBERT-DA) compared head to head with Qwen3 4B Instruct in 4-bit QLoRA, one adapter per task hot-swapped on one loaded base. Quality, latency, parameter count and cost are reported side by side.
 - The shipping rule was fixed before seeing test results: best validation score per task, or the faster model when within one point. Qwen won intent and entities, MARBERTv2 won sentiment and roles.
-- 200 synthetic Darija support calls (telecom, bank, e-commerce) written by an LLM with every line labelled agent or customer, so role labels are right by construction.
+- 200 synthetic Darija support calls (telecom, bank, e-commerce) written by a large language model with every line labelled agent or customer, so role labels are right by construction.
 - Everything is scored on gold text and on MouaidASR's transcripts of the same audio, which measures what speech errors cost downstream: entity F1 drops from 67.3% to 40.6% while intent barely moves.
 - Summaries are scored on their outcome label against 200 frozen reference cards. An LLM judge for faithfulness and coverage is used only after it agrees with an independent rating pass on at least 80% of 30 validation cards.
 
@@ -138,7 +138,7 @@ The three models are public on the Hugging Face Hub under CC BY-NC 4.0 (linked i
 | Language and tooling | Python 3.12, uv, TypeScript |
 | Deep learning | PyTorch, Hugging Face Transformers, PEFT (LoRA, QLoRA), Accelerate, bitsandbytes |
 | Speech | Whisper, pyannote.audio, pyannote.metrics, soxr, torchaudio, ffmpeg |
-| NLP | Qwen3 4B Instruct, MARBERTv2, CAMeLBERT-DA; an LLM for synthetic data and reference summaries |
+| NLP | Qwen3 4B Instruct, MARBERTv2, CAMeLBERT-DA; a large language model for synthetic data and reference summaries |
 | Evaluation | jiwer, a custom Arabic normalizer, bootstrap confidence intervals, DER, cpWER, macro-F1 |
 | Data and tracking | Hugging Face Hub, PyArrow, NumPy, MLflow on DagsHub, Pydantic v2 |
 | Backend | FastAPI, Uvicorn, PostgreSQL, psycopg 3 |

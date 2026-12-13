@@ -1,6 +1,6 @@
 # Phase 5 data generation (D-31a, D-31c). Read by scripts/transliterate_tsac.py and
 # scripts/make_synthetic_calls.py. provider files: the scripts write the work lists to
-# cache_dir and read the replies written by LLM helpers from there (D-31c);
+# cache_dir and read the replies LLM helpers wrote there (D-31c);
 # provider gemini or groq: they call the API and cache every reply in cache_dir.
 provider: files
 model: llm  # every reply was written by LLM helpers (D-31c)
